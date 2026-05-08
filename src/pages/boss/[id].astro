@@ -1,0 +1,317 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import AdSlot from '@/components/AdSlot.astro';
+import { BOSSES, BOSS_TIER_META, bossRenderUrl, bossIconUrl, type BossEntry } from '@/data/bosses';
+import { MAPLE_CLASSES } from '@/data/classes';
+import { classWeaponIconUrl, branchColor } from '@/data/class-icons';
+import { GMS_PATCH, GMS_PATCH_NAME, SNAPSHOT_DATE, SITE_NAME } from '@/consts';
+
+export async function getStaticPaths() {
+  return BOSSES.map((b) => ({ params: { id: b.id }, props: { boss: b } }));
+}
+
+interface Props {
+  boss: BossEntry;
+}
+const { boss } = Astro.props;
+
+const render = bossRenderUrl(boss.mobIconId);
+const icon = bossIconUrl(boss.mobIconId);
+const tierMeta = BOSS_TIER_META[boss.tier];
+
+// Other difficulty tiers of the same boss (Easy/Normal/Hard Lucid → cross-link).
+const sameBossOtherTiers = BOSSES.filter((b) => b.name === boss.name && b.id !== boss.id);
+
+// Recommended class picks: top 6 S/A bossing tier classes; for KMS-only or
+// Liberation tier we still suggest top-tier bossing classes since they're the
+// realistic candidates. Mobbing-tier S classes appear if the player already
+// owns one.
+const recommendedClasses = MAPLE_CLASSES.filter(
+  (c) => c.bossTier === 'S' || (c.bossTier === 'A' && c.role !== 'Mobbing'),
+).slice(0, 8);
+
+// Sister bosses in the same tier — adjacent in the progression ladder.
+const tierSiblings = BOSSES.filter(
+  (b) => b.tier === boss.tier && b.id !== boss.id,
+).slice(0, 6);
+
+const difficultyChip: Record<string, string> = {
+  Easy: 'chip',
+  Normal: 'chip chip-amber',
+  Hard: 'chip chip-cherry',
+  Chaos: 'chip chip-cherry',
+  Hell: 'chip chip-cherry',
+  Extreme: 'chip chip-cherry',
+};
+
+function fmtMesos(n: number): string {
+  if (n >= 1_000_000_000) return `${(n / 1_000_000_000).toFixed(1)}B`;
+  if (n >= 1_000_000) return `${Math.round(n / 1_000_000)}M`;
+  if (n >= 1_000) return `${Math.round(n / 1_000)}K`;
+  return `${n}`;
+}
+
+const title = `${boss.difficulty} ${boss.name} — bossing guide`;
+const description = `${boss.difficulty} ${boss.name} requirements, weekly meso payout (${fmtMesos(boss.mesoPerWeek)} mesos), and drops for MapleStory GMS Reboot v${GMS_PATCH} ${GMS_PATCH_NAME}. Lv ${boss.levelReq}, ${boss.statHint}.`;
+
+const tierColor: Record<string, string> = {
+  S: 'bg-[color:var(--accent-strong)] text-[color:var(--color-ink-900)]',
+  A: 'bg-[color:color-mix(in_oklab,var(--accent)_45%,transparent)] text-[color:var(--color-ink-900)]',
+  B: 'bg-[color:color-mix(in_oklab,var(--warn)_45%,transparent)] text-[color:var(--color-ink-900)]',
+  C: 'bg-[color:color-mix(in_oklab,var(--fg-dim)_50%,transparent)] text-[color:var(--color-ink-900)]',
+};
+---
+
+<BaseLayout title={title} description={description}>
+  <section class="border-b border-[color:var(--border)]">
+    <div class="container-narrow py-12 md:py-16">
+      <nav class="text-xs text-[color:var(--fg-dim)] mb-5">
+        <a href="/" class="hover:text-[color:var(--fg)]">{SITE_NAME}</a>
+        <span class="mx-1.5">/</span>
+        <a href="/bossing/" class="hover:text-[color:var(--fg)]">Bossing</a>
+        <span class="mx-1.5">/</span>
+        <span class="text-[color:var(--fg-muted)]">{boss.difficulty} {boss.name}</span>
+      </nav>
+
+      <div class="flex flex-col md:flex-row items-start gap-6 md:gap-8">
+        <div
+          class="sprite shrink-0 grid place-items-center w-44 h-56 md:w-52 md:h-64 relative overflow-hidden"
+          style="background: color-mix(in oklab, var(--color-cherry-600) 12%, var(--color-ink-700));"
+        >
+          {render ? (
+            <img
+              src={render}
+              alt={boss.name}
+              class="max-w-full max-h-full object-contain"
+              style="image-rendering: pixelated;"
+              onerror={`this.onerror=null; this.src='${icon ?? ''}';`}
+            />
+          ) : icon ? (
+            <img
+              src={icon}
+              alt={boss.name}
+              class="max-w-[80%] max-h-[80%] object-contain"
+              style="image-rendering: pixelated;"
+            />
+          ) : (
+            <svg viewBox="0 0 24 24" class="w-16 h-16 opacity-40" aria-hidden="true">
+              <path d="M12 3 L21 8 L21 16 L12 21 L3 16 L3 8 Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+            </svg>
+          )}
+          <span class={`absolute top-2 right-2 ${difficultyChip[boss.difficulty]}`}>{boss.difficulty}</span>
+        </div>
+
+        <div class="min-w-0 flex-1">
+          <div class="text-xs uppercase tracking-widest text-[color:var(--accent)] mb-1">
+            {tierMeta.label}
+          </div>
+          <h1 class="font-serif text-3xl md:text-5xl tracking-tight">{boss.name}</h1>
+          <p class="mt-3 text-[color:var(--fg-muted)] leading-relaxed max-w-2xl">
+            {boss.notes ?? `${boss.difficulty} ${boss.name} — ${tierMeta.sub.toLowerCase()}`}
+          </p>
+
+          <dl class="mt-6 grid grid-cols-2 sm:grid-cols-4 gap-y-4 gap-x-6 max-w-2xl">
+            <div>
+              <dt class="text-[10px] uppercase tracking-[0.18em] text-[color:var(--fg-dim)]">Level req</dt>
+              <dd class="stat-num text-2xl text-[color:var(--accent)] mt-1">Lv {boss.levelReq}</dd>
+            </div>
+            <div>
+              <dt class="text-[10px] uppercase tracking-[0.18em] text-[color:var(--fg-dim)]">Stat hint</dt>
+              <dd class="stat-num text-2xl text-[color:var(--accent)] mt-1">{boss.statHint}</dd>
+            </div>
+            <div>
+              <dt class="text-[10px] uppercase tracking-[0.18em] text-[color:var(--fg-dim)]">Mesos / week</dt>
+              <dd class="stat-num text-2xl text-[color:var(--accent)] mt-1">{fmtMesos(boss.mesoPerWeek)}</dd>
+            </div>
+            <div>
+              <dt class="text-[10px] uppercase tracking-[0.18em] text-[color:var(--fg-dim)]">Cadence</dt>
+              <dd class="stat-num text-2xl text-[color:var(--accent)] mt-1">{boss.cadence}</dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="container-narrow py-10 grid gap-10 md:grid-cols-[1.4fr,1fr]">
+    <div class="space-y-8">
+      <article>
+        <h2 class="font-serif text-2xl mb-3">Drops</h2>
+        <ul class="space-y-2">
+          {
+            boss.drops.map((d) => (
+              <li class="flex items-baseline gap-2 p-3 rounded-md border border-[color:var(--border)]">
+                <span class="shrink-0 w-1.5 h-1.5 rounded-full mt-1.5 bg-[color:var(--accent)]" />
+                <span class="text-sm text-[color:var(--fg-muted)]">{d}</span>
+              </li>
+            ))
+          }
+        </ul>
+      </article>
+
+      {
+        sameBossOtherTiers.length > 0 && (
+          <article>
+            <h2 class="font-serif text-2xl mb-3">Other difficulties</h2>
+            <p class="text-sm text-[color:var(--fg-muted)] leading-relaxed mb-4">
+              The same boss at other difficulty tiers — useful for sub-cap mules and progression planning.
+            </p>
+            <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              {sameBossOtherTiers.map((b) => {
+                const r = bossRenderUrl(b.mobIconId);
+                const ic = bossIconUrl(b.mobIconId);
+                return (
+                  <a
+                    href={`/boss/${b.id}/`}
+                    class="card p-3 flex flex-col items-center text-center hover:border-[color:var(--accent)] transition-colors"
+                  >
+                    <div
+                      class="sprite w-full aspect-[3/4] grid place-items-center relative overflow-hidden"
+                      style="background: color-mix(in oklab, var(--color-cherry-600) 6%, var(--color-ink-700));"
+                    >
+                      {r ? (
+                        <img
+                          src={r}
+                          alt={b.name}
+                          loading="lazy"
+                          class="max-w-full max-h-full object-contain"
+                          style="image-rendering: pixelated;"
+                          onerror={`this.onerror=null; this.src='${ic ?? ''}';`}
+                        />
+                      ) : (
+                        <svg viewBox="0 0 24 24" class="w-7 h-7 opacity-40" aria-hidden="true">
+                          <path d="M12 3 L21 8 L21 16 L12 21 L3 16 L3 8 Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+                        </svg>
+                      )}
+                      <span class={`absolute top-1 right-1 ${difficultyChip[b.difficulty]} text-[9px]`}>{b.difficulty}</span>
+                    </div>
+                    <div class="mt-2 text-xs font-medium text-[color:var(--fg)]">{b.difficulty} {b.name}</div>
+                    <div class="text-[10px] text-[color:var(--fg-dim)] mt-0.5">
+                      Lv {b.levelReq} · {fmtMesos(b.mesoPerWeek)}
+                    </div>
+                  </a>
+                );
+              })}
+            </div>
+          </article>
+        )
+      }
+
+      <AdSlot minHeight={120} />
+
+      <article>
+        <h2 class="font-serif text-2xl mb-3">Classes that handle this well</h2>
+        <p class="text-sm text-[color:var(--fg-muted)] leading-relaxed mb-4">
+          Top bossing classes in v{GMS_PATCH} {GMS_PATCH_NAME}. Tier reflects current Reboot DPM reads,
+          not theoretical ceilings.
+        </p>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          {recommendedClasses.map((c) => {
+            const accent = branchColor(c.branch);
+            const wpn = classWeaponIconUrl(c.id);
+            return (
+              <a
+                href={`/class/${c.id}/`}
+                class="card p-3 hover:border-[color:var(--accent)] transition-colors"
+              >
+                <div
+                  class="sprite grid place-items-center w-12 h-12 mb-2"
+                  style={`background: color-mix(in oklab, ${accent} 18%, var(--color-ink-700));`}
+                >
+                  {wpn && (
+                    <img
+                      src={wpn}
+                      alt=""
+                      loading="lazy"
+                      class="w-10 h-10 object-contain"
+                      style="image-rendering: pixelated;"
+                    />
+                  )}
+                </div>
+                <div class="font-medium text-[color:var(--fg)] truncate">{c.name}</div>
+                <div class="flex items-baseline gap-1 mt-1">
+                  <span class={`text-[10px] font-bold px-1.5 py-0.5 rounded ${tierColor[c.bossTier]}`}>
+                    Boss {c.bossTier}
+                  </span>
+                  <span class="text-[10px] text-[color:var(--fg-dim)]">{c.role}</span>
+                </div>
+              </a>
+            );
+          })}
+        </div>
+      </article>
+    </div>
+
+    <aside class="space-y-5">
+      <div class="card p-5">
+        <h2 class="font-serif text-lg mb-3">{tierMeta.label}</h2>
+        <p class="text-sm text-[color:var(--fg-muted)] leading-relaxed">{tierMeta.sub}</p>
+      </div>
+
+      {
+        tierSiblings.length > 0 && (
+          <div class="card p-5">
+            <h2 class="font-serif text-lg mb-3">Same-tier bosses</h2>
+            <ul class="space-y-2">
+              {tierSiblings.map((b) => (
+                <li>
+                  <a
+                    href={`/boss/${b.id}/`}
+                    class="flex items-baseline justify-between gap-2 text-sm hover:text-[color:var(--accent)]"
+                  >
+                    <span>
+                      <span class="text-[color:var(--fg-muted)] text-xs mr-1">{b.difficulty}</span>
+                      <span class="text-[color:var(--fg)] font-medium">{b.name}</span>
+                    </span>
+                    <span class="text-xs text-[color:var(--fg-dim)] shrink-0">
+                      {fmtMesos(b.mesoPerWeek)}
+                    </span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )
+      }
+
+      <div class="card p-5">
+        <h2 class="font-serif text-lg mb-3">Quick stats</h2>
+        <dl class="text-sm space-y-2">
+          <div class="flex justify-between">
+            <dt class="text-[color:var(--fg-dim)]">Tier</dt>
+            <dd class="text-[color:var(--fg)]">{boss.tier}</dd>
+          </div>
+          <div class="flex justify-between">
+            <dt class="text-[color:var(--fg-dim)]">Difficulty</dt>
+            <dd>
+              <span class={difficultyChip[boss.difficulty]}>{boss.difficulty}</span>
+            </dd>
+          </div>
+          <div class="flex justify-between">
+            <dt class="text-[color:var(--fg-dim)]">Level req</dt>
+            <dd class="text-[color:var(--fg)]">Lv {boss.levelReq}</dd>
+          </div>
+          <div class="flex justify-between">
+            <dt class="text-[color:var(--fg-dim)]">Stat hint</dt>
+            <dd class="text-[color:var(--fg)]">{boss.statHint}</dd>
+          </div>
+          <div class="flex justify-between">
+            <dt class="text-[color:var(--fg-dim)]">Cadence</dt>
+            <dd class="text-[color:var(--fg)]">{boss.cadence}</dd>
+          </div>
+          <div class="flex justify-between">
+            <dt class="text-[color:var(--fg-dim)]">Mesos / week</dt>
+            <dd class="stat-num text-[color:var(--accent)]">{fmtMesos(boss.mesoPerWeek)}</dd>
+          </div>
+        </dl>
+        <a href="/bossing/" class="text-xs text-[color:var(--accent)] hover:text-[color:var(--accent-soft)] mt-4 inline-block">
+          ← Back to all bosses
+        </a>
+      </div>
+
+      <div class="text-xs text-[color:var(--fg-dim)] px-1">
+        Snapshot {SNAPSHOT_DATE} · v{GMS_PATCH} {GMS_PATCH_NAME}
+      </div>
+    </aside>
+  </section>
+</BaseLayout>

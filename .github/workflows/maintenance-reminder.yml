@@ -1,0 +1,66 @@
+name: Monthly maintenance reminder
+
+# Opens a GitHub issue on the 1st of each month with the maintenance checklist.
+# Designed for solo maintainers — keeps the cadence visible without external tools.
+
+on:
+  schedule:
+    # 09:00 UTC on the 1st of every month — pick a time you'll see it.
+    - cron: '0 9 1 * *'
+  workflow_dispatch:
+    # Allow manual trigger for testing.
+
+permissions:
+  issues: write
+  contents: read
+
+jobs:
+  open-reminder:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Open monthly checklist issue
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const today = new Date().toISOString().slice(0, 10);
+            const month = new Date().toLocaleString('en-US', { month: 'long', year: 'numeric' });
+
+            const body = `Monthly data + content review for **${month}**.
+
+            ## Per-patch updates (only if KMS or GMS shipped this month)
+
+            - [ ] **\`src/consts.ts\`** — bump GMS_PATCH / GMS_PATCH_NAME / KMS_PATCH / KMS_PATCH_NAME / SNAPSHOT_DATE
+            - [ ] **\`src/data/patches.ts\`** — move shipped FORECAST → GMS_PATCHES, add new KMS entry from Orange Mushroom translation
+            - [ ] **\`src/data/bosses.ts\`** — add new bosses (mob IDs verified against maplestory.io), refresh meso payouts if changed
+            - [ ] **\`src/data/classes.ts\`** — apply tier shifts after balance pass; new classes get full entry + hexa pool
+
+            ## Quarterly content checks
+
+            - [ ] **\`src/data/hexa-skills.ts\`** — verify Mastery 3/4 priority order against current KMS guides
+            - [ ] **\`src/data/regions.ts\`** — only edit if a new region landed
+            - [ ] **\`src/data/weekly-tasks.ts\`** — only edit if reset cadence or new daily mode launched
+            - [ ] Re-skim Bean Bri / r/Maplestory tier threads for class meta drift
+            - [ ] Lighthouse spot-check the homepage — perf + SEO ≥ 95
+
+            ## Ship
+
+            - [ ] \`npm run build\` clean (zero warnings)
+            - [ ] \`git push origin main\` — GitHub Actions auto-deploys to Cloudflare Pages
+            - [ ] Spot-check live site at https://maple-ahead.pages.dev/
+
+            ## Sources to scan first
+
+            - [Orange Mushroom's Blog](https://orangemushroom.net/category/kms/) — KMS patch translations
+            - [Maplestory.nexon.net news](https://www.nexon.com/maplestory/en/news/) — GMS official patch notes
+            - [/r/Maplestory weekly threads](https://www.reddit.com/r/Maplestory/) — class meta drift
+            - [MapleHub bosses page](https://maplehub.app/bosses) — boss meso payouts cross-check
+
+            _Auto-generated on ${today}_`;
+
+            await github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title: `Maintenance review — ${month}`,
+              body: body,
+              labels: ['maintenance', 'monthly'],
+            });

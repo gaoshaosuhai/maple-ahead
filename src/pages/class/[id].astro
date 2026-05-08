@@ -1,0 +1,358 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import AdSlot from '@/components/AdSlot.astro';
+import BranchGlyph from '@/components/BranchGlyph';
+import { MAPLE_CLASSES, type MapleClass } from '@/data/classes';
+import { nodesForClass, FRAGMENT_COSTS, type HexaSlot } from '@/data/hexa-skills';
+import { classWeaponIconUrl, branchColor } from '@/data/class-icons';
+import { BOSSES, bossRenderUrl, bossIconUrl } from '@/data/bosses';
+import { GMS_PATCH, GMS_PATCH_NAME, SNAPSHOT_DATE, SITE_NAME } from '@/consts';
+
+export async function getStaticPaths() {
+  return MAPLE_CLASSES.map((cls) => ({ params: { id: cls.id }, props: { cls } }));
+}
+
+interface Props {
+  cls: MapleClass;
+}
+const { cls } = Astro.props;
+
+const accent = branchColor(cls.branch);
+const iconUrl = classWeaponIconUrl(cls.id);
+const nodes = nodesForClass(cls.id, { includeCommon: true, includeAscent: true });
+const alwaysPick = nodes.filter((n) => n.priority === 1);
+const recommendedFragmentCost = alwaysPick.reduce((s, n) => s + n.fragCostMax, 0);
+
+// Boss recommendation logic: for an S-tier bossing main, target Pitched gates;
+// for A-tier, mid-game CRA. Mobbing-S classes get a different angle.
+function bossRecommendation(c: MapleClass): { tier: string; reasoning: string; targetIds: string[] } {
+  if (c.role === 'Mobbing' || c.mobTier === 'S') {
+    return {
+      tier: 'Mid + Endgame',
+      reasoning:
+        'Lean into your mobbing strength for symbol farming, then push CRA → Hard Lotus on the same character. Pitched stat requirements are reachable but slower than dedicated bossing classes.',
+      targetIds: ['cra-vellum', 'hard-magnus', 'normal-lotus', 'normal-lucid'],
+    };
+  }
+  if (c.bossTier === 'S') {
+    return {
+      tier: 'Pitched gauntlet',
+      reasoning:
+        'A top-tier bossing pick — clear Hard Lucid early, then Hard Will and Hard Damien feed Pitched gear. Your stat ceiling supports Hard Verus Hilla and Hard Darknell as the funding curve allows.',
+      targetIds: ['hard-lucid', 'hard-will', 'hard-damien', 'hard-verus-hilla', 'hard-darknell'],
+    };
+  }
+  if (c.bossTier === 'A') {
+    return {
+      tier: 'Endgame ladder',
+      reasoning:
+        'Solid A-tier bossing — clear Hard Lucid as the gateway, then pace into Hard Will and Hard Damien. Hard Verus Hilla onward becomes accessible once you hit the Pitched stat floor.',
+      targetIds: ['cra-vellum', 'hard-magnus', 'hard-lucid', 'hard-will', 'hard-damien'],
+    };
+  }
+  return {
+    tier: 'Mid progression',
+    reasoning:
+      'B-tier on the bossing meta — focus on CRA and Hard Magnus for weekly mesos; Easy Lotus / Normal Lotus are realistic stretch goals once your stat ceiling rises.',
+    targetIds: ['cra-vellum', 'cra-pierre', 'cra-vonbon', 'cra-queen', 'hard-magnus'],
+  };
+}
+
+const bossRec = bossRecommendation(cls);
+const recommendedBosses = bossRec.targetIds
+  .map((id) => BOSSES.find((b) => b.id === id))
+  .filter((b): b is NonNullable<typeof b> => Boolean(b));
+
+const slotOrder: HexaSlot[] = ['Origin', 'Mastery 1', 'Mastery 2', 'Mastery 3', 'Mastery 4', 'Common', 'Ascent'];
+const nodesBySlot: Record<HexaSlot, typeof nodes> = {
+  Origin: [],
+  'Mastery 1': [],
+  'Mastery 2': [],
+  'Mastery 3': [],
+  'Mastery 4': [],
+  Common: [],
+  Ascent: [],
+};
+for (const n of nodes) nodesBySlot[n.slot].push(n);
+
+const slotChip: Record<HexaSlot, string> = {
+  Origin: 'chip chip-origin',
+  'Mastery 1': 'chip chip-mastery',
+  'Mastery 2': 'chip chip-mastery',
+  'Mastery 3': 'chip chip-mastery',
+  'Mastery 4': 'chip chip-mastery',
+  Common: 'chip chip-common',
+  Ascent: 'chip chip-ascent',
+};
+
+const tierColor: Record<string, string> = {
+  S: 'bg-[color:var(--accent-strong)] text-[color:var(--color-ink-900)]',
+  A: 'bg-[color:color-mix(in_oklab,var(--accent)_45%,transparent)] text-[color:var(--color-ink-900)]',
+  B: 'bg-[color:color-mix(in_oklab,var(--warn)_45%,transparent)] text-[color:var(--color-ink-900)]',
+  C: 'bg-[color:color-mix(in_oklab,var(--fg-dim)_50%,transparent)] text-[color:var(--color-ink-900)]',
+};
+
+const title = `${cls.name} — Hexa & build guide`;
+const description = `${cls.name} ${cls.role} guide for MapleStory GMS v${GMS_PATCH} ${GMS_PATCH_NAME}. Boss tier ${cls.bossTier}, mob tier ${cls.mobTier}. HEXA Matrix upgrade order, Sol Erda Fragment cost, and recommended boss progression.`;
+---
+
+<BaseLayout title={title} description={description}>
+  <section class="border-b border-[color:var(--border)]">
+    <div class="container-narrow py-12 md:py-16">
+      <nav class="text-xs text-[color:var(--fg-dim)] mb-5">
+        <a href="/" class="hover:text-[color:var(--fg)]">{SITE_NAME}</a>
+        <span class="mx-1.5">/</span>
+        <a href="/hexa/" class="hover:text-[color:var(--fg)]">Classes</a>
+        <span class="mx-1.5">/</span>
+        <span class="text-[color:var(--fg-muted)]">{cls.name}</span>
+      </nav>
+
+      <div class="flex flex-col md:flex-row items-start gap-6 md:gap-8">
+        <div
+          class="sprite shrink-0 grid place-items-center w-28 h-28 md:w-32 md:h-32 relative"
+          style={`background: color-mix(in oklab, ${accent} 22%, var(--color-ink-700));`}
+        >
+          {iconUrl && (
+            <img
+              src={iconUrl}
+              alt={`${cls.name} weapon`}
+              class="w-24 h-24 md:w-28 md:h-28 object-contain"
+              style="image-rendering: pixelated;"
+            />
+          )}
+          <span
+            class="absolute -bottom-2 -right-2 grid place-items-center w-9 h-9 rounded-full border"
+            style={`background: var(--bg-card); border-color: ${accent}; color: ${accent};`}
+          >
+            <BranchGlyph branch={cls.branch} size={20} color={accent} client:load />
+          </span>
+        </div>
+
+        <div class="min-w-0 flex-1">
+          <div
+            class="text-xs uppercase tracking-widest mb-1"
+            style={`color: ${accent};`}
+          >
+            {cls.branch} branch
+          </div>
+          <h1 class="font-serif text-3xl md:text-5xl tracking-tight">{cls.name}</h1>
+          <p class="mt-3 text-[color:var(--fg-muted)] leading-relaxed max-w-2xl">{cls.hook}</p>
+
+          <div class="mt-4 flex flex-wrap gap-1.5">
+            <span class={`text-xs font-bold px-2 py-0.5 rounded ${tierColor[cls.bossTier]}`}>
+              Boss {cls.bossTier}
+            </span>
+            <span class={`text-xs font-bold px-2 py-0.5 rounded ${tierColor[cls.mobTier]}`}>
+              Mob {cls.mobTier}
+            </span>
+            <span class="chip chip-muted">{cls.difficulty}</span>
+            <span class="chip">{cls.role}</span>
+            <span class="chip">{cls.primaryStat}</span>
+            <span class="chip">{cls.weapon}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="container-narrow py-10 grid gap-10 md:grid-cols-[1.4fr,1fr]">
+    <div class="space-y-8">
+      <article>
+        <h2 class="font-serif text-2xl mb-4">HEXA upgrade order</h2>
+        <p class="text-sm text-[color:var(--fg-muted)] leading-relaxed mb-5">
+          Order matters more than total fragment count. Origin first, then Mastery 1 (your main bossing
+          skill), then the priority Common and Ascent boosts. Mastery 3 / 4 only after the always-pick
+          shared layer is at cap.
+        </p>
+
+        <div class="card p-4 mb-5 bg-[color:var(--bg-soft)]">
+          <div class="text-xs uppercase tracking-widest text-[color:var(--fg-dim)] mb-1">
+            Recommended-pick fragment cost
+          </div>
+          <div class="flex items-baseline gap-2">
+            <span class="stat-num text-3xl text-[color:var(--accent)]">
+              {recommendedFragmentCost.toLocaleString()}
+            </span>
+            <span class="text-xs text-[color:var(--fg-muted)] uppercase tracking-widest">
+              Sol Erda Fragments
+            </span>
+          </div>
+          <p class="text-sm text-[color:var(--fg-muted)] leading-relaxed mt-2">
+            To cap every "Always pick" node — {alwaysPick.length} nodes total. Plan your weekly Sacred
+            symbol dailies and bossing lockouts around this number.
+          </p>
+        </div>
+
+        <div class="space-y-5">
+          {
+            slotOrder.map((slot) => {
+              const list = nodesBySlot[slot];
+              if (!list || list.length === 0) return null;
+              return (
+                <section>
+                  <h3 class="flex items-baseline gap-2 mb-3">
+                    <span class={slotChip[slot]}>{slot}</span>
+                    <span class="text-xs text-[color:var(--fg-dim)]">{list.length}</span>
+                  </h3>
+                  <ul class="space-y-2">
+                    {
+                      list.map((n) => (
+                        <li class="flex items-baseline gap-3 p-3 rounded-md border border-[color:var(--border)]">
+                          <span
+                            class:list={[
+                              'shrink-0 w-1.5 h-1.5 rounded-full mt-1.5',
+                              n.priority === 1
+                                ? 'bg-[color:var(--accent-strong)]'
+                                : n.priority === 2
+                                  ? 'bg-[color:var(--warn)]'
+                                  : 'bg-[color:var(--fg-dim)]',
+                            ]}
+                          />
+                          <div class="flex-1 min-w-0">
+                            <div class="flex flex-wrap items-baseline gap-2">
+                              <span class="font-medium text-[color:var(--fg)]">{n.name}</span>
+                              <span class="text-[10px] uppercase tracking-widest text-[color:var(--fg-dim)]">
+                                {n.priority === 1 ? 'Always pick' : n.priority === 2 ? 'Situational' : 'Niche'}
+                              </span>
+                            </div>
+                            <p class="text-xs text-[color:var(--fg-muted)] mt-0.5 leading-relaxed">{n.effect}</p>
+                            {n.fragCostMax > 0 && (
+                              <p class="text-[10px] text-[color:var(--fg-dim)] mt-0.5">
+                                Max upgrade: <strong class="text-[color:var(--fg-muted)]">{n.fragCostMax.toLocaleString()}</strong> frags
+                              </p>
+                            )}
+                          </div>
+                        </li>
+                      ))
+                    }
+                  </ul>
+                </section>
+              );
+            })
+          }
+        </div>
+      </article>
+
+      <AdSlot minHeight={120} />
+
+      <article>
+        <h2 class="font-serif text-2xl mb-2">Recommended boss path</h2>
+        <p class="text-sm text-[color:var(--fg-muted)] leading-relaxed">
+          Tier: <strong class="text-[color:var(--fg)]">{bossRec.tier}</strong>. {bossRec.reasoning}
+        </p>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-5">
+          {
+            recommendedBosses.map((b) => {
+              const render = bossRenderUrl(b.mobIconId);
+              const icon = bossIconUrl(b.mobIconId);
+              return (
+                <a
+                  href={`/boss/${b.id}/`}
+                  class="card p-3 flex flex-col items-center text-center hover:border-[color:var(--accent)] transition-colors group"
+                >
+                  <div
+                    class="sprite w-full aspect-[3/4] grid place-items-center relative overflow-hidden"
+                    style="background: color-mix(in oklab, var(--color-cherry-600) 8%, var(--color-ink-700));"
+                  >
+                    {render ? (
+                      <img
+                        src={render}
+                        alt={b.name}
+                        loading="lazy"
+                        class="max-w-full max-h-full object-contain transition-transform group-hover:scale-105"
+                        style="image-rendering: pixelated;"
+                        onerror={`this.onerror=null; this.src='${icon ?? ''}';`}
+                      />
+                    ) : (
+                      <svg viewBox="0 0 24 24" class="w-7 h-7 opacity-40" aria-hidden="true">
+                        <path d="M12 3 L21 8 L21 16 L12 21 L3 16 L3 8 Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+                      </svg>
+                    )}
+                    <span class="absolute top-1 right-1 chip chip-cherry text-[9px]">{b.difficulty}</span>
+                  </div>
+                  <div class="mt-2 text-sm font-medium text-[color:var(--fg)] truncate w-full">{b.name}</div>
+                  <div class="text-[10px] text-[color:var(--fg-dim)]">Lv {b.levelReq}</div>
+                </a>
+              );
+            })
+          }
+        </div>
+      </article>
+    </div>
+
+    <aside class="space-y-5">
+      <div class="card p-5">
+        <h2 class="font-serif text-lg mb-3">Strengths</h2>
+        <ul class="space-y-1.5 text-sm text-[color:var(--fg-muted)]">
+          {cls.pros.map((p) => <li>· {p}</li>)}
+        </ul>
+      </div>
+
+      <div class="card p-5">
+        <h2 class="font-serif text-lg mb-3">Tradeoffs</h2>
+        <ul class="space-y-1.5 text-sm text-[color:var(--fg-muted)]">
+          {cls.cons.map((c) => <li>· {c}</li>)}
+        </ul>
+      </div>
+
+      <div class="card p-5">
+        <h2 class="font-serif text-lg mb-3">Quick stats</h2>
+        <dl class="text-sm space-y-2">
+          <div class="flex justify-between">
+            <dt class="text-[color:var(--fg-dim)]">Branch</dt>
+            <dd class="text-[color:var(--fg)]">{cls.branch}</dd>
+          </div>
+          <div class="flex justify-between">
+            <dt class="text-[color:var(--fg-dim)]">Primary stat</dt>
+            <dd class="text-[color:var(--fg)]">{cls.primaryStat}</dd>
+          </div>
+          <div class="flex justify-between">
+            <dt class="text-[color:var(--fg-dim)]">Weapon</dt>
+            <dd class="text-[color:var(--fg)]">{cls.weapon}</dd>
+          </div>
+          <div class="flex justify-between">
+            <dt class="text-[color:var(--fg-dim)]">Role</dt>
+            <dd class="text-[color:var(--fg)]">{cls.role}</dd>
+          </div>
+          <div class="flex justify-between">
+            <dt class="text-[color:var(--fg-dim)]">Difficulty</dt>
+            <dd class="text-[color:var(--fg)]">{cls.difficulty}</dd>
+          </div>
+          <div class="flex justify-between">
+            <dt class="text-[color:var(--fg-dim)]">Boss tier</dt>
+            <dd>
+              <span class={`text-xs font-bold px-1.5 py-0.5 rounded ${tierColor[cls.bossTier]}`}>
+                {cls.bossTier}
+              </span>
+            </dd>
+          </div>
+          <div class="flex justify-between">
+            <dt class="text-[color:var(--fg-dim)]">Mob tier</dt>
+            <dd>
+              <span class={`text-xs font-bold px-1.5 py-0.5 rounded ${tierColor[cls.mobTier]}`}>
+                {cls.mobTier}
+              </span>
+            </dd>
+          </div>
+        </dl>
+      </div>
+
+      <div class="card p-5">
+        <h2 class="font-serif text-lg mb-2">Reference cost</h2>
+        <ul class="text-xs text-[color:var(--fg-muted)] space-y-1">
+          <li><span class="chip chip-origin">Origin</span> {FRAGMENT_COSTS.origin.fromTo} · {FRAGMENT_COSTS.origin.cost.toLocaleString()} frags</li>
+          <li><span class="chip chip-mastery">Mastery</span> {FRAGMENT_COSTS.mastery.fromTo} · {FRAGMENT_COSTS.mastery.cost.toLocaleString()} frags</li>
+          <li><span class="chip chip-common">Common</span> {FRAGMENT_COSTS.common.fromTo} · {FRAGMENT_COSTS.common.cost.toLocaleString()} frags</li>
+          <li><span class="chip chip-ascent">Ascent</span> {FRAGMENT_COSTS.ascent.fromTo} · {FRAGMENT_COSTS.ascent.cost.toLocaleString()} frags</li>
+        </ul>
+        <a href="/hexa/" class="text-xs text-[color:var(--accent)] hover:text-[color:var(--accent-soft)] mt-3 inline-block">
+          ← Back to all classes
+        </a>
+      </div>
+
+      <div class="text-xs text-[color:var(--fg-dim)] px-1">
+        Snapshot {SNAPSHOT_DATE} · v{GMS_PATCH} {GMS_PATCH_NAME}
+      </div>
+    </aside>
+  </section>
+</BaseLayout>

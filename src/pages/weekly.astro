@@ -1,0 +1,73 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import AdSlot from '@/components/AdSlot.astro';
+import WeeklyTracker from '@/components/islands/WeeklyTracker.tsx';
+import { GMS_PATCH, GMS_PATCH_NAME } from '@/consts';
+---
+
+<BaseLayout
+  title="Weekly Bossing — ranked by long-term ROI"
+  description={`A MapleStory weekly bossing checklist sorted by long-term power per minute. Hero bosses first, fillers last, with localStorage persistence and an automatic Wednesday 00:00 UTC reset for v${GMS_PATCH} ${GMS_PATCH_NAME}.`}
+>
+  <section class="border-b border-[color:var(--border)]">
+    <div class="container-narrow py-12 md:py-16">
+      <div class="flex flex-wrap items-center gap-2 mb-4">
+        <span class="chip chip-amber">No login</span>
+        <span class="chip">Auto-reset Wed 00:00 UTC</span>
+      </div>
+      <h1 class="font-serif text-3xl md:text-4xl tracking-tight">Weekly Bossing</h1>
+      <p class="mt-3 text-[color:var(--fg-muted)] max-w-3xl leading-relaxed">
+        Most weekly checklists are flat lists. This one is ranked by long-term power per minute. Hero
+        bosses are the ones that actually move your gear floor — do those first. Filler and Optional are
+        listed for completeness so you can see what to drop when time is short. Symbol dailies and event
+        logins are included because they compound over months.
+      </p>
+    </div>
+  </section>
+
+  <section class="container-narrow py-10">
+    <WeeklyTracker client:load />
+  </section>
+
+  <AdSlot minHeight={120} />
+
+  <section class="container-narrow pb-16">
+    <div class="grid gap-4 md:grid-cols-2">
+      <a href="/symbol-calc/" class="card p-5 hover:border-[color:var(--accent)] transition-colors flex items-start gap-3">
+        <span
+          class="sprite shrink-0 grid place-items-center w-12 h-12"
+          style="background: color-mix(in oklab, var(--color-amber-600) 22%, var(--color-ink-700));"
+        >
+          <svg viewBox="0 0 24 24" class="w-7 h-7" fill="none" stroke="var(--color-amber-300)" stroke-width="1.6" aria-hidden="true">
+            <path d="M12 3 L20 7 L20 17 L12 21 L4 17 L4 7 Z" stroke-linejoin="round"/>
+            <path d="M12 3 V21 M4 7 L20 17 M4 17 L20 7" stroke-opacity="0.4"/>
+          </svg>
+        </span>
+        <div>
+          <div class="text-xs uppercase tracking-widest text-[color:var(--accent)] mb-0.5">Calculator</div>
+          <div class="font-medium text-[color:var(--fg)]">Symbol Catch-up</div>
+          <div class="text-xs text-[color:var(--fg-muted)] mt-0.5">
+            Plan exact days-to-cap on Arcane and Sacred symbols.
+          </div>
+        </div>
+      </a>
+      <a href="/bossing/" class="card p-5 hover:border-[color:var(--accent)] transition-colors flex items-start gap-3">
+        <span
+          class="sprite shrink-0 grid place-items-center w-12 h-12"
+          style="background: color-mix(in oklab, var(--color-cherry-600) 22%, var(--color-ink-700));"
+        >
+          <svg viewBox="0 0 24 24" class="w-7 h-7" fill="none" stroke="var(--color-cherry-400)" stroke-width="1.6" aria-hidden="true">
+            <path d="M12 3 L21 8 L21 16 L12 21 L3 16 L3 8 Z" stroke-linejoin="round"/>
+          </svg>
+        </span>
+        <div>
+          <div class="text-xs uppercase tracking-widest text-[color:var(--accent)] mb-0.5">Tier list</div>
+          <div class="font-medium text-[color:var(--fg)]">Boss Progression</div>
+          <div class="text-xs text-[color:var(--fg-muted)] mt-0.5">
+            Full boss order with weekly meso payout per tier.
+          </div>
+        </div>
+      </a>
+    </div>
+  </section>
+</BaseLayout>

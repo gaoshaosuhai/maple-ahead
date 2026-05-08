@@ -1,0 +1,62 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import {
+  SITE_NAME,
+  GMS_PATCH,
+  GMS_PATCH_NAME,
+  KMS_PATCH,
+  KMS_PATCH_NAME,
+  SNAPSHOT_DATE,
+} from '@/consts';
+---
+
+<BaseLayout
+  title="About"
+  description={`About ${SITE_NAME} — an independent fan tool for MapleStory GMS players, focused on the KMS→GMS content gap, Hexa Matrix planning, and weekly bossing priorities.`}
+>
+  <section class="container-narrow py-12 md:py-16 prose-like">
+    <h1 class="font-serif text-3xl md:text-4xl tracking-tight">About {SITE_NAME}</h1>
+
+    <h2 class="font-serif text-xl mt-8">What this is</h2>
+    <p class="mt-2 text-[color:var(--fg-muted)] leading-relaxed">
+      A practical companion site for <em>MapleStory</em> GMS players. We focus on three things that
+      nobody else has put under one roof: <a href="/roadmap/">the KMS→GMS content gap</a>,{' '}
+      <a href="/hexa/">Hexa Matrix upgrade planning</a>, and a{' '}
+      <a href="/weekly/">weekly bossing checklist ranked by long-term ROI</a>.
+    </p>
+
+    <h2 class="font-serif text-xl mt-8">What this isn't</h2>
+    <ul class="mt-2 space-y-2 text-[color:var(--fg-muted)] leading-relaxed">
+      <li>· Not a wiki. Use Maplestory Wiki, Hidden-Street, or Strategywiki for raw quest/map data.</li>
+      <li>
+        · Not a starforce / cube simulator. Use{' '}
+        <a href="https://brendonmay.github.io/" target="_blank" rel="noopener">MathBro's calculators</a>{' '}
+        or{' '}
+        <a href="https://www.whackybeanz.com/" target="_blank" rel="noopener">Whackybeanz</a>{' '}
+        for sims.
+      </li>
+      <li>· Not a tier-list video. We list tiers but don't pretend they're the whole story.</li>
+      <li>· Not a Korean-content site for KMS players — the audience is GMS players asking "what's coming?"</li>
+      <li>· No automation, no macros, no boosting, no NX/meso trading.</li>
+    </ul>
+
+    <h2 class="font-serif text-xl mt-8">Data freshness</h2>
+    <p class="mt-2 text-[color:var(--fg-muted)] leading-relaxed">
+      Snapshot date: <strong class="text-[color:var(--fg)]">{SNAPSHOT_DATE}</strong>. GMS is on
+      v{GMS_PATCH} ({GMS_PATCH_NAME}); KMS is on {KMS_PATCH} ({KMS_PATCH_NAME}). Patches and forecasts
+      are refreshed each time a new GMS patch ships or a verified KMS announcement lands.
+    </p>
+
+    <h2 class="font-serif text-xl mt-8">No accounts, no tracking</h2>
+    <p class="mt-2 text-[color:var(--fg-muted)] leading-relaxed">
+      Weekly checklist state lives in your browser via localStorage. No login, no analytics that follow
+      you around. If we add ads later, we'll make them visually distinct from the tools.
+    </p>
+
+    <h2 class="font-serif text-xl mt-8">Trademarks</h2>
+    <p class="mt-2 text-[color:var(--fg-muted)] leading-relaxed text-sm">
+      <em>MapleStory</em> is a trademark of Nexon. {SITE_NAME} is an independent fan tool and is not
+      affiliated with, endorsed by, or sponsored by Nexon.
+    </p>
+  </section>
+</BaseLayout>

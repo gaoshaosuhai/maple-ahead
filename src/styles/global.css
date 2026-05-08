@@ -1,0 +1,217 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+  --font-serif: 'Noto Serif', ui-serif, Georgia, 'Times New Roman', serif;
+  --font-mono: ui-monospace, SFMono-Regular, 'JetBrains Mono', Menlo, monospace;
+
+  /* MapleStory palette: warm amber-on-deep-night.
+     Differentiated from the WWM jade-on-ink site by leading with amber
+     instead of green; green retained as a secondary accent only. */
+  --color-ink-50: #f7f4ed;
+  --color-ink-100: #ece7d8;
+  --color-ink-200: #cfc6ad;
+  --color-ink-300: #968b6e;
+  --color-ink-400: #6a6048;
+  --color-ink-500: #423a28;
+  --color-ink-600: #2a2418;
+  --color-ink-700: #1b1710;
+  --color-ink-800: #11100b;
+  --color-ink-900: #08080a;
+
+  /* Maple amber — primary identity. Used for accent/CTA. */
+  --color-amber-300: #f7c97a;
+  --color-amber-400: #e89a3c;
+  --color-amber-500: #cc7a1a;
+  --color-amber-600: #9c5810;
+
+  /* Leaf — secondary accent (used for "leaf" chips and the Mastery slot). */
+  --color-leaf-400: #6dc28b;
+  --color-leaf-500: #44a368;
+  --color-leaf-600: #2f7a4c;
+
+  /* Cherry — tertiary accent for "warn" / cinnabar moments (Hexa origin, etc). */
+  --color-cherry-400: #e96a6a;
+  --color-cherry-500: #c14747;
+  --color-cherry-600: #8c2c2c;
+
+  /* HEXA slot palette — semantic colors used across HexaPlanner. */
+  --color-hexa-origin: #f0c668;   /* gold — the one-and-done ultimate */
+  --color-hexa-mastery: #e89a3c;  /* amber — your four core boost slots */
+  --color-hexa-common: #9bb6ce;   /* silver-blue — shared utility */
+  --color-hexa-ascent: #c187e8;   /* violet — newest cross-class layer */
+
+  /* Class-branch palette — left-edge accent on class cards. */
+  --color-branch-explorer: #6db1e8;
+  --color-branch-cygnus: #f0c668;
+  --color-branch-hero: #c187e8;
+  --color-branch-resistance: #e76d6d;
+  --color-branch-nova: #f08aa8;
+  --color-branch-sengoku: #d96f4a;
+  --color-branch-flora: #6dc28b;
+  --color-branch-anima: #d8c89a;
+  --color-branch-other: #93a48a;
+}
+
+:root {
+  color-scheme: dark;
+  --bg: var(--color-ink-900);
+  --bg-soft: var(--color-ink-800);
+  --bg-card: var(--color-ink-700);
+  --fg: var(--color-ink-100);
+  --fg-muted: var(--color-ink-300);
+  --fg-dim: var(--color-ink-400);
+
+  /* Primary accent flipped to amber — the visual identity differentiator. */
+  --accent: var(--color-amber-400);
+  --accent-strong: var(--color-amber-500);
+  --accent-soft: var(--color-amber-300);
+
+  /* Warn becomes cherry/cinnabar to keep the "this is dangerous" affordance. */
+  --warn: var(--color-cherry-400);
+
+  --border: color-mix(in oklab, var(--color-ink-300) 14%, transparent);
+}
+
+html,
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+a:hover {
+  color: var(--accent-soft);
+}
+
+::selection {
+  background: var(--accent-strong);
+  color: var(--color-ink-900);
+}
+
+/* Layered backdrop:
+   1. radial gradients — warm amber sweep top-left, cherry glow bottom-right
+   2. faint hexagonal grid that anchors the HEXA Matrix theme.
+   The wash is amber-led to read as "MapleStory daytime", not wuxia-ink. */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background-image:
+    radial-gradient(1200px 600px at 18% -10%, color-mix(in oklab, var(--color-amber-600) 30%, transparent), transparent 60%),
+    radial-gradient(800px 500px at 92% 110%, color-mix(in oklab, var(--color-cherry-600) 22%, transparent), transparent 60%),
+    url('/hex-pattern.svg');
+  background-repeat: no-repeat, no-repeat, repeat;
+  background-size: auto, auto, 60px 52px;
+  z-index: -1;
+}
+
+.container-narrow {
+  max-width: 72rem;
+  margin-inline: auto;
+  padding-inline: 1.25rem;
+}
+
+.card {
+  background: color-mix(in oklab, var(--bg-card) 92%, transparent);
+  border: 1px solid var(--border);
+  border-radius: 0.85rem;
+  backdrop-filter: blur(2px);
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  border: 1px solid var(--border);
+  color: var(--fg-muted);
+}
+
+.chip-amber {
+  background: color-mix(in oklab, var(--color-amber-600) 25%, transparent);
+  border-color: color-mix(in oklab, var(--color-amber-400) 40%, transparent);
+  color: var(--color-amber-300);
+}
+
+.chip-leaf {
+  background: color-mix(in oklab, var(--color-leaf-600) 25%, transparent);
+  border-color: color-mix(in oklab, var(--color-leaf-400) 35%, transparent);
+  color: var(--color-leaf-400);
+}
+
+.chip-cherry {
+  background: color-mix(in oklab, var(--color-cherry-600) 25%, transparent);
+  border-color: color-mix(in oklab, var(--color-cherry-400) 40%, transparent);
+  color: var(--color-cherry-400);
+}
+
+.chip-muted {
+  background: color-mix(in oklab, var(--color-ink-500) 25%, transparent);
+}
+
+/* HEXA slot chips — color-code Origin / Mastery / Common / Ascent. */
+.chip-origin {
+  background: color-mix(in oklab, var(--color-hexa-origin) 18%, transparent);
+  border-color: color-mix(in oklab, var(--color-hexa-origin) 40%, transparent);
+  color: var(--color-hexa-origin);
+}
+.chip-mastery {
+  background: color-mix(in oklab, var(--color-hexa-mastery) 18%, transparent);
+  border-color: color-mix(in oklab, var(--color-hexa-mastery) 35%, transparent);
+  color: var(--color-hexa-mastery);
+}
+.chip-common {
+  background: color-mix(in oklab, var(--color-hexa-common) 18%, transparent);
+  border-color: color-mix(in oklab, var(--color-hexa-common) 35%, transparent);
+  color: var(--color-hexa-common);
+}
+.chip-ascent {
+  background: color-mix(in oklab, var(--color-hexa-ascent) 18%, transparent);
+  border-color: color-mix(in oklab, var(--color-hexa-ascent) 35%, transparent);
+  color: var(--color-hexa-ascent);
+}
+
+.stat-num {
+  font-family: var(--font-serif);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+
+.progress-track {
+  position: relative;
+  height: 6px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--fg-dim) 18%, transparent);
+  overflow: hidden;
+}
+.progress-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: linear-gradient(90deg, var(--accent-strong), var(--accent));
+  border-radius: inherit;
+  transition: width 200ms ease-out;
+}
+
+/* Game-sprite wrapper — pixel-art crispness preserved when scaling. */
+.sprite {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  background: color-mix(in oklab, var(--color-ink-600) 50%, transparent);
+  border: 1px solid var(--border);
+  border-radius: 0.4rem;
+}

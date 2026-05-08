@@ -1,0 +1,459 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import AdSlot from '@/components/AdSlot.astro';
+import {
+  GMS_PATCH,
+  GMS_PATCH_NAME,
+  KMS_PATCH,
+  KMS_PATCH_NAME,
+  SNAPSHOT_DATE,
+  SITE_NAME,
+} from '@/consts';
+import { FORECAST, KMS_PATCHES, GMS_PATCHES, FORECAST_OFFSET_MONTHS } from '@/data/patches';
+import { MAPLE_CLASSES } from '@/data/classes';
+import { HEXA_NODES } from '@/data/hexa-skills';
+import { WEEKLY_TASKS } from '@/data/weekly-tasks';
+import { BOSSES, bossRenderUrl, bossIconUrl } from '@/data/bosses';
+import { classWeaponIconUrl, branchColor } from '@/data/class-icons';
+
+const heroForecast = FORECAST[0];
+const sTierClasses = MAPLE_CLASSES.filter(
+  (c) => c.bossTier === 'S' || c.mobTier === 'S',
+).slice(0, 5);
+const heroTasks = WEEKLY_TASKS.filter((t) => t.roi === 'Hero').slice(0, 6);
+
+// Iconic Pitched-tier bosses for the homepage showcase strip — chosen because
+// these mob render endpoints all return live PNG/GIF data and are visually
+// recognizable to any GMS player.
+const featuredBosses = BOSSES.filter((b) =>
+  ['hard-lucid', 'hard-will', 'hard-damien', 'hard-darknell', 'hard-lomien'].includes(b.id),
+).slice(0, 5);
+
+
+// Hero stats — derived from real data, not hardcoded.
+const stats = [
+  { num: MAPLE_CLASSES.length.toString(), label: 'Classes covered' },
+  { num: `${HEXA_NODES.length}`, label: 'HEXA nodes ranked' },
+  { num: BOSSES.length.toString(), label: 'Bosses tracked' },
+  { num: `~${FORECAST_OFFSET_MONTHS}mo`, label: 'KMS lead time' },
+];
+
+const totalShipped = KMS_PATCHES.length + GMS_PATCHES.length;
+const totalPending = FORECAST.reduce((sum, f) => sum + f.highlights.length, 0);
+---
+
+<BaseLayout
+  title={SITE_NAME}
+  description={`MapleStory GMS is on v${GMS_PATCH} (${GMS_PATCH_NAME}). KMS is on ${KMS_PATCH}. Track what's coming, plan your Hexa Matrix, and run a weekly bossing checklist tuned for long-term ROI.`}
+>
+  <section class="relative overflow-hidden border-b border-[color:var(--border)]">
+    <!-- Decorative HEXA accent — purely visual, behind content. -->
+    <svg
+      aria-hidden="true"
+      class="absolute -top-24 -right-24 w-[520px] h-[520px] opacity-25 pointer-events-none"
+      viewBox="0 0 400 400"
+    >
+      <defs>
+        <linearGradient id="heroHex" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#e89a3c" stop-opacity="0.55"/>
+          <stop offset="1" stop-color="#cc7a1a" stop-opacity="0"/>
+        </linearGradient>
+      </defs>
+      <path d="M200 30 L320 100 L320 240 L200 310 L80 240 L80 100 Z"
+            fill="none" stroke="url(#heroHex)" stroke-width="2"/>
+      <path d="M200 70 L290 122 L290 218 L200 270 L110 218 L110 122 Z"
+            fill="none" stroke="#3f8a5e" stroke-width="1.5" stroke-opacity="0.75"/>
+      <path d="M200 110 L260 144 L260 196 L200 230 L140 196 L140 144 Z"
+            fill="#e89a3c" fill-opacity="0.06" stroke="#e89a3c" stroke-opacity="0.45"/>
+      <circle cx="200" cy="170" r="6" fill="#e89a3c"/>
+    </svg>
+
+    <div class="container-narrow relative py-16 md:py-24 grid gap-12 md:grid-cols-[1.2fr,1fr] items-center">
+      <div>
+        <div class="flex flex-wrap items-center gap-2 mb-5">
+          <span class="chip chip-amber">v{GMS_PATCH} {GMS_PATCH_NAME}</span>
+          <span class="chip">KMS ahead at {KMS_PATCH_NAME}</span>
+          <span class="chip chip-muted">snapshot {SNAPSHOT_DATE}</span>
+        </div>
+        <h1 class="font-serif text-4xl md:text-6xl leading-[1.02] tracking-tight text-[color:var(--fg)]">
+          Stop guessing what's<br />
+          coming to <span class="text-[color:var(--accent)]">GMS.</span>
+        </h1>
+        <p class="mt-5 text-lg text-[color:var(--fg-muted)] max-w-xl leading-relaxed">
+          A practical tool for <em>MapleStory</em> GMS players. Track the KMS→GMS content gap, plan your
+          Hexa Matrix upgrade order, and run a weekly bossing checklist ranked by long-term ROI — not a
+          flat reset list.
+        </p>
+        <div class="mt-7 flex flex-wrap gap-3">
+          <a
+            href="/roadmap/"
+            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-md bg-[color:var(--accent-strong)] text-[color:var(--color-ink-900)] font-medium hover:bg-[color:var(--accent)] transition-colors"
+          >
+            See what's next →
+          </a>
+          <a
+            href="/weekly/"
+            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-md border border-[color:var(--border)] text-[color:var(--fg)] hover:border-[color:var(--accent)] transition-colors"
+          >
+            This week's priorities
+          </a>
+        </div>
+
+        <!-- Stats counter strip — communicates scope. -->
+        <dl class="mt-10 grid grid-cols-2 sm:grid-cols-4 gap-y-5 gap-x-6 max-w-xl">
+          {
+            stats.map((s) => (
+              <div>
+                <dt class="text-[10px] uppercase tracking-[0.18em] text-[color:var(--fg-dim)]">{s.label}</dt>
+                <dd class="stat-num text-3xl text-[color:var(--accent)] mt-1">{s.num}</dd>
+              </div>
+            ))
+          }
+        </dl>
+      </div>
+
+      <aside class="card p-5 md:p-6 relative">
+        <div class="flex items-center justify-between">
+          <div class="text-xs uppercase tracking-widest text-[color:var(--fg-dim)]">Next forecast window</div>
+          <span class="chip chip-cherry">{heroForecast.confidence} confidence</span>
+        </div>
+        <h2 class="mt-2 font-serif text-2xl text-[color:var(--fg)]">
+          KMS {heroForecast.kmsCodename} → GMS v{heroForecast.gmsVersionGuess}
+        </h2>
+        <p class="text-sm text-[color:var(--fg-muted)] mt-1">
+          Estimated arrival: <strong class="text-[color:var(--fg)]">{heroForecast.windowStart} – {heroForecast.windowEnd}</strong>
+        </p>
+        <ul class="mt-4 space-y-2.5 text-sm">
+          {
+            heroForecast.highlights.map((h) => (
+              <li>
+                <div class="flex flex-wrap items-baseline gap-2">
+                  <span class="font-medium text-[color:var(--fg)]">{h.name}</span>
+                  {h.tags.map((t) => <span class="chip">{t}</span>)}
+                </div>
+                <p class="text-[color:var(--fg-muted)] mt-0.5">{h.blurb}</p>
+              </li>
+            ))
+          }
+        </ul>
+        <div class="mt-5 pt-4 border-t border-[color:var(--border)]">
+          <div class="text-xs uppercase tracking-widest text-[color:var(--fg-dim)] mb-2">Prep checklist</div>
+          <ul class="space-y-1.5 text-sm text-[color:var(--fg-muted)]">
+            {heroForecast.prepRecap.map((p) => <li>· {p}</li>)}
+          </ul>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <!-- Featured Pitched bosses — the visual anchor that says "this is MapleStory." -->
+  <section class="container-narrow pt-12 md:pt-16">
+    <div class="flex items-baseline justify-between gap-3 mb-5">
+      <div>
+        <div class="text-[10px] uppercase tracking-[0.18em] text-[color:var(--fg-dim)]">
+          Endgame in v{GMS_PATCH}
+        </div>
+        <h2 class="font-serif text-2xl md:text-3xl text-[color:var(--fg)] mt-1">
+          The Pitched gauntlet
+        </h2>
+      </div>
+      <a
+        href="/bossing/"
+        class="text-sm text-[color:var(--accent)] hover:text-[color:var(--accent-soft)] hidden sm:block"
+      >
+        See full progression →
+      </a>
+    </div>
+    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 md:gap-4">
+      {
+        featuredBosses.map((b) => {
+          const render = bossRenderUrl(b.mobIconId);
+          const icon = bossIconUrl(b.mobIconId);
+          return (
+            <a
+              href="/bossing/"
+              class="card p-4 flex flex-col items-center text-center hover:border-[color:var(--accent)] transition-colors group"
+            >
+              <div
+                class="sprite w-full aspect-[3/4] grid place-items-center relative overflow-hidden"
+                style="background: color-mix(in oklab, var(--color-cherry-600) 8%, var(--color-ink-700));"
+              >
+                {render ? (
+                  <img
+                    src={render}
+                    alt={b.name}
+                    loading="lazy"
+                    class="max-w-full max-h-full object-contain transition-transform group-hover:scale-105"
+                    style="image-rendering: pixelated; image-rendering: crisp-edges;"
+                    onerror={`this.onerror=null; this.src='${icon ?? ''}';`}
+                  />
+                ) : (
+                  <svg viewBox="0 0 24 24" class="w-10 h-10 opacity-40" aria-hidden="true">
+                    <path d="M12 3 L21 8 L21 16 L12 21 L3 16 L3 8 Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+                  </svg>
+                )}
+                <span class="absolute top-1.5 right-1.5 chip chip-cherry text-[9px]">{b.difficulty}</span>
+              </div>
+              <div class="mt-3 font-medium text-[color:var(--fg)] truncate w-full">{b.name}</div>
+              <div class="text-xs text-[color:var(--fg-dim)] mt-0.5">
+                Lv {b.levelReq} · {b.statHint}
+              </div>
+              <div class="mt-1 stat-num text-sm text-[color:var(--accent)]">
+                {b.mesoPerWeek >= 1_000_000 ? `${Math.round(b.mesoPerWeek / 1_000_000)}M` : `${b.mesoPerWeek}`}
+                <span class="text-[10px] uppercase tracking-widest text-[color:var(--fg-dim)] font-sans font-normal ml-1">
+                  /wk
+                </span>
+              </div>
+            </a>
+          );
+        })
+      }
+    </div>
+    <a
+      href="/bossing/"
+      class="text-sm text-[color:var(--accent)] hover:text-[color:var(--accent-soft)] mt-4 inline-block sm:hidden"
+    >
+      See full progression →
+    </a>
+  </section>
+
+  <section class="container-narrow py-16">
+    <div class="flex items-baseline justify-between gap-3 mb-6">
+      <h2 class="font-serif text-2xl md:text-3xl text-[color:var(--fg)]">Four tools, one tab</h2>
+      <span class="text-xs text-[color:var(--fg-dim)] uppercase tracking-widest hidden md:block">
+        {totalShipped} patches tracked · {totalPending} items queued
+      </span>
+    </div>
+    <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+      <a href="/roadmap/" class="card p-6 hover:border-[color:var(--accent)] transition-colors group relative overflow-hidden">
+        <span class="absolute top-0 right-0 w-24 h-24 -mr-8 -mt-8 opacity-50 group-hover:opacity-100 transition-opacity">
+          <svg viewBox="0 0 100 100" class="w-full h-full">
+            <path d="M50 6 L92 30 L92 70 L50 94 L8 70 L8 30 Z" fill="none" stroke="#e89a3c" stroke-width="1.5" stroke-opacity="0.45"/>
+          </svg>
+        </span>
+        <div class="text-xs uppercase tracking-widest text-[color:var(--accent)] mb-2">Hero tool</div>
+        <h3 class="font-serif text-xl text-[color:var(--fg)]">KMS→GMS Roadmap</h3>
+        <p class="mt-2 text-sm text-[color:var(--fg-muted)] leading-relaxed">
+          What's already in KMS and queued for GMS — with prep hints so resources don't go to waste.
+        </p>
+        <div class="mt-4 text-xs text-[color:var(--fg-dim)]">
+          {KMS_PATCHES.length} KMS · {GMS_PATCHES.length} GMS · {FORECAST.length} forecasts
+        </div>
+      </a>
+
+      <a href="/hexa/" class="card p-6 hover:border-[color:var(--accent)] transition-colors group relative overflow-hidden">
+        <span class="absolute top-0 right-0 w-24 h-24 -mr-8 -mt-8 opacity-50 group-hover:opacity-100 transition-opacity">
+          <svg viewBox="0 0 100 100" class="w-full h-full">
+            <path d="M50 6 L92 30 L92 70 L50 94 L8 70 L8 30 Z" fill="none" stroke="#f0c668" stroke-width="1.5" stroke-opacity="0.45"/>
+          </svg>
+        </span>
+        <div class="text-xs uppercase tracking-widest text-[color:var(--fg-dim)] mb-2">Build planner</div>
+        <h3 class="font-serif text-xl text-[color:var(--fg)]">Hexa Matrix Planner</h3>
+        <p class="mt-2 text-sm text-[color:var(--fg-muted)] leading-relaxed">
+          Pick a class, see the Origin → Mastery → Common → Ascent upgrade order with fragment cost.
+        </p>
+        <div class="mt-4 text-xs text-[color:var(--fg-dim)]">
+          {MAPLE_CLASSES.length} classes · {HEXA_NODES.length} nodes
+        </div>
+      </a>
+
+      <a href="/bossing/" class="card p-6 hover:border-[color:var(--accent)] transition-colors group relative overflow-hidden">
+        <span class="absolute top-0 right-0 w-24 h-24 -mr-8 -mt-8 opacity-50 group-hover:opacity-100 transition-opacity">
+          <svg viewBox="0 0 100 100" class="w-full h-full">
+            <path d="M50 6 L92 30 L92 70 L50 94 L8 70 L8 30 Z" fill="none" stroke="#c187e8" stroke-width="1.5" stroke-opacity="0.45"/>
+          </svg>
+        </span>
+        <div class="text-xs uppercase tracking-widest text-[color:var(--fg-dim)] mb-2">Progression</div>
+        <h3 class="font-serif text-xl text-[color:var(--fg)]">Boss Progression</h3>
+        <p class="mt-2 text-sm text-[color:var(--fg-muted)] leading-relaxed">
+          Reboot bossing order with weekly meso payout per tier — Beginner through Liberation.
+        </p>
+        <div class="mt-4 text-xs text-[color:var(--fg-dim)]">
+          {BOSSES.length} bosses · 6 tiers
+        </div>
+      </a>
+
+      <a href="/weekly/" class="card p-6 hover:border-[color:var(--accent)] transition-colors group relative overflow-hidden">
+        <span class="absolute top-0 right-0 w-24 h-24 -mr-8 -mt-8 opacity-50 group-hover:opacity-100 transition-opacity">
+          <svg viewBox="0 0 100 100" class="w-full h-full">
+            <path d="M50 6 L92 30 L92 70 L50 94 L8 70 L8 30 Z" fill="none" stroke="#e89a4f" stroke-width="1.5" stroke-opacity="0.45"/>
+          </svg>
+        </span>
+        <div class="text-xs uppercase tracking-widest text-[color:var(--fg-dim)] mb-2">Routine</div>
+        <h3 class="font-serif text-xl text-[color:var(--fg)]">Weekly Bossing</h3>
+        <p class="mt-2 text-sm text-[color:var(--fg-muted)] leading-relaxed">
+          ROI-ranked checklist; auto-resets Wed 00:00 UTC, no login, browser-only.
+        </p>
+        <div class="mt-4 text-xs text-[color:var(--fg-dim)]">
+          {WEEKLY_TASKS.length} tasks · 4 ROI tiers
+        </div>
+      </a>
+    </div>
+  </section>
+
+  <!-- Secondary tools — calculators + interactive pickers. -->
+  <section class="container-narrow pb-12">
+    <div class="text-[10px] uppercase tracking-[0.18em] text-[color:var(--fg-dim)] mb-3">More tools</div>
+    <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <a href="/pick/" class="card p-4 hover:border-[color:var(--accent)] transition-colors flex items-start gap-3">
+        <div
+          class="sprite shrink-0 grid place-items-center w-12 h-12"
+          style="background: color-mix(in oklab, var(--color-amber-600) 22%, var(--color-ink-700));"
+        >
+          <svg viewBox="0 0 24 24" class="w-7 h-7" fill="none" stroke="var(--color-amber-300)" stroke-width="1.6" aria-hidden="true">
+            <circle cx="12" cy="12" r="8" />
+            <path d="M12 4 V12 L18 16" stroke-linecap="round" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="text-[10px] uppercase tracking-widest text-[color:var(--accent)] mb-0.5">Wizard</div>
+          <div class="font-medium text-[color:var(--fg)] text-sm">Class Picker</div>
+          <div class="text-xs text-[color:var(--fg-muted)] mt-0.5 leading-snug">
+            Filter 36 classes by goal, role, stat, and tier.
+          </div>
+        </div>
+      </a>
+
+      <a href="/symbol-calc/" class="card p-4 hover:border-[color:var(--accent)] transition-colors flex items-start gap-3">
+        <div
+          class="sprite shrink-0 grid place-items-center w-12 h-12"
+          style="background: color-mix(in oklab, var(--color-amber-600) 22%, var(--color-ink-700));"
+        >
+          <svg viewBox="0 0 24 24" class="w-7 h-7" fill="none" stroke="var(--color-amber-300)" stroke-width="1.6" aria-hidden="true">
+            <path d="M12 3 L20 7 L20 17 L12 21 L4 17 L4 7 Z" stroke-linejoin="round"/>
+            <path d="M12 3 V21 M4 7 L20 17 M4 17 L20 7" stroke-opacity="0.4"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="text-[10px] uppercase tracking-widest text-[color:var(--accent)] mb-0.5">Calculator</div>
+          <div class="font-medium text-[color:var(--fg)] text-sm">Symbol Catch-up</div>
+          <div class="text-xs text-[color:var(--fg-muted)] mt-0.5 leading-snug">
+            Days to cap on Arcane + Sacred symbols.
+          </div>
+        </div>
+      </a>
+
+      <a href="/liberation/" class="card p-4 hover:border-[color:var(--accent)] transition-colors flex items-start gap-3">
+        <div
+          class="sprite shrink-0 grid place-items-center w-12 h-12"
+          style="background: color-mix(in oklab, var(--color-cherry-600) 22%, var(--color-ink-700));"
+        >
+          <svg viewBox="0 0 24 24" class="w-7 h-7" fill="none" stroke="var(--color-cherry-400)" stroke-width="1.6" aria-hidden="true">
+            <path d="M12 3 L18 7 L18 13 C 18 17 15 21 12 21 C 9 21 6 17 6 13 L 6 7 Z" stroke-linejoin="round"/>
+            <path d="M12 9 V14 M9.5 11.5 H14.5" stroke-linecap="round" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="text-[10px] uppercase tracking-widest text-[color:var(--accent)] mb-0.5">Endgame</div>
+          <div class="font-medium text-[color:var(--fg)] text-sm">Liberation Timeline</div>
+          <div class="text-xs text-[color:var(--fg-muted)] mt-0.5 leading-snug">
+            Genesis weapon ETA per stage.
+          </div>
+        </div>
+      </a>
+
+      <a href="/hyper-burning/" class="card p-4 hover:border-[color:var(--accent)] transition-colors flex items-start gap-3">
+        <div
+          class="sprite shrink-0 grid place-items-center w-12 h-12"
+          style="background: color-mix(in oklab, var(--color-cherry-600) 22%, var(--color-ink-700));"
+        >
+          <svg viewBox="0 0 24 24" class="w-7 h-7" fill="none" stroke="var(--color-cherry-400)" stroke-width="1.6" aria-hidden="true">
+            <path d="M12 2 C 14 6 18 8 18 13 C 18 17 15 21 12 21 C 9 21 6 17 6 13 C 6 8 10 6 12 2 Z" stroke-linejoin="round"/>
+            <path d="M12 21 C 10.5 18 10.5 15 12 12 C 13.5 15 13.5 18 12 21 Z" fill="var(--color-cherry-400)" fill-opacity="0.3"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="text-[10px] uppercase tracking-widest text-[color:var(--accent)] mb-0.5">Seasonal</div>
+          <div class="font-medium text-[color:var(--fg)] text-sm">Hyper Burning Picker</div>
+          <div class="text-xs text-[color:var(--fg-muted)] mt-0.5 leading-snug">
+            Best class to Burn this year.
+          </div>
+        </div>
+      </a>
+    </div>
+  </section>
+
+  <AdSlot minHeight={120} />
+
+  <section class="container-narrow pb-16">
+    <div class="grid gap-10 md:grid-cols-2">
+      <div>
+        <h2 class="font-serif text-3xl text-[color:var(--fg)]">Why this exists</h2>
+        <p class="mt-3 text-[color:var(--fg-muted)] leading-relaxed">
+          Every <em>MapleStory</em> GMS player has the same problem. Content lands in KMS 6+ months before
+          GMS. Patch notes, balance reads, and Hexa node guides are scattered across Reddit, Orange
+          Mushroom's blog, Maple wikis, and Korean-only databases. Existing English tool sites focus on
+          starforce or cubing calculators, not on what's coming and how to prepare for it.
+        </p>
+        <p class="mt-3 text-[color:var(--fg-muted)] leading-relaxed">
+          {SITE_NAME} is built around the gap that's unique to GMS:{' '}
+          <strong class="text-[color:var(--fg)]">what's coming, when, and what to save for</strong>.
+          Hexa planning and weekly bossing priorities are bundled in so you don't have to leave the tab.
+        </p>
+      </div>
+
+      <div class="card p-6">
+        <div class="text-xs uppercase tracking-widest text-[color:var(--fg-dim)] mb-3">Top-tier classes in v{GMS_PATCH}</div>
+        <ul class="space-y-2">
+          {
+            sTierClasses.map((c) => {
+              const icon = classWeaponIconUrl(c.id);
+              const accent = branchColor(c.branch);
+              return (
+                <li>
+                  <a
+                    href="/hexa/"
+                    class="flex items-center gap-3 p-2 -m-2 rounded-md hover:bg-[color:color-mix(in_oklab,var(--accent)_8%,transparent)] transition-colors"
+                  >
+                    <span
+                      class="sprite shrink-0 grid place-items-center w-10 h-10"
+                      style={`background: color-mix(in oklab, ${accent} 18%, var(--color-ink-700));`}
+                    >
+                      {icon && (
+                        <img
+                          src={icon}
+                          alt=""
+                          loading="lazy"
+                          class="w-8 h-8 object-contain"
+                          style="image-rendering: pixelated;"
+                        />
+                      )}
+                    </span>
+                    <div class="flex-1 min-w-0 flex items-baseline justify-between gap-3">
+                      <span class="font-medium text-[color:var(--fg)] truncate">{c.name}</span>
+                      <span class="text-xs text-[color:var(--fg-muted)] shrink-0">
+                        Boss {c.bossTier} · {c.role}
+                      </span>
+                    </div>
+                  </a>
+                </li>
+              );
+            })
+          }
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="container-narrow pb-20">
+    <div class="card p-6 md:p-8">
+      <div class="flex flex-wrap items-baseline justify-between gap-3">
+        <h2 class="font-serif text-2xl text-[color:var(--fg)]">This week — Hero-tier tasks</h2>
+        <a href="/weekly/" class="text-sm text-[color:var(--accent)] hover:text-[color:var(--accent-strong)]">Open the tracker →</a>
+      </div>
+      <ul class="mt-4 grid gap-3 md:grid-cols-2">
+        {
+          heroTasks.map((t) => (
+            <li class="flex items-baseline gap-3">
+              <span class="chip chip-leaf">{t.cadence}</span>
+              <div>
+                <div class="text-[color:var(--fg)] font-medium">{t.name}</div>
+                <div class="text-xs text-[color:var(--fg-muted)]">~{t.estMinutes} min · {t.why}</div>
+              </div>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+</BaseLayout>

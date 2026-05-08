@@ -1,0 +1,253 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import AdSlot from '@/components/AdSlot.astro';
+import { MAPLE_CLASSES, type MapleClass } from '@/data/classes';
+import { classWeaponIconUrl, branchColor } from '@/data/class-icons';
+import { GMS_PATCH, GMS_PATCH_NAME, SNAPSHOT_DATE } from '@/consts';
+
+// Hyper Burning recommendation buckets — the question every Hyper Burning event
+// asks. Picks are derived from the live tier data in classes.ts plus a few
+// editorial overrides for "feel" reasons (Adele is the universal beginner pick
+// even though she's S-tier; AB has insane burst windows but doesn't reward
+// newbies).
+
+interface Pick {
+  cls: MapleClass;
+  reasoning: string;
+}
+
+function pickByIds(ids: string[], reasoning: (cls: MapleClass) => string): Pick[] {
+  return ids
+    .map((id) => MAPLE_CLASSES.find((c) => c.id === id))
+    .filter((c): c is MapleClass => Boolean(c))
+    .map((c) => ({ cls: c, reasoning: reasoning(c) }));
+}
+
+const beginnerPicks: Pick[] = pickByIds(
+  ['adele', 'bowmaster', 'night-lord', 'cannoneer', 'wild-hunter', 'mercedes'],
+  (c) =>
+    c.id === 'adele'
+      ? 'Universal first-main pick. Top-tier bossing AND mobbing, easy float-blade rotation, beloved community support.'
+      : c.id === 'bowmaster'
+        ? 'Hurricane spam translates directly to a strong endgame main; clear teaching content for new players.'
+        : c.id === 'night-lord'
+          ? 'Mark of Death is a global DPS lever; Throwing Stars burst window is satisfying and forgiving.'
+          : c.id === 'cannoneer'
+            ? 'Easy STR Pirate; great mobbing AoE, smooth Hexa progression, mule-tier or main-tier flexibility.'
+            : c.id === 'wild-hunter'
+              ? 'Mounted Jaguar gameplay is unique; both bossing and mobbing decent with low execution floor.'
+              : 'Best mobbing speed in the game; turn an alt into a fast Sacred-symbol farmer post-burn.',
+);
+
+const bossingMainPicks: Pick[] = pickByIds(
+  ['adele', 'demon-slayer', 'angelic-buster', 'kain', 'dual-blade', 'luminous'],
+  (c) =>
+    c.id === 'adele'
+      ? "Top boss DPM with the lowest execution-burden in v" + GMS_PATCH + '.'
+      : c.id === 'demon-slayer'
+        ? 'Demon Impact rotation is a meso-printing machine post-burn; one of the smoothest bossing ramps.'
+        : c.id === 'angelic-buster'
+          ? 'When AB is bursting, AB is unbeatable. Top-tier endgame burst; Trinity Origin is iconic.'
+          : c.id === 'kain'
+            ? 'Possession-stance Archer — top boss DPM with high execution, but the ceiling is unmatched.'
+            : c.id === 'dual-blade'
+              ? 'Highest DPM with perfect rotations; Final Cut + flicker uptime carries any bossing ladder.'
+              : 'Equilibrium burst windows are top-tier; balanced mobbing and bossing makes Lumi a mule-able main.',
+);
+
+const mulePicks: Pick[] = pickByIds(
+  ['cannoneer', 'mercedes', 'wild-hunter', 'pathfinder', 'cadena', 'bowmaster'],
+  (c) =>
+    c.id === 'cannoneer'
+      ? 'Easy mobbing + boss DPM; one of the strongest mules per fragment-spent in v' + GMS_PATCH + '.'
+      : c.id === 'mercedes'
+        ? 'Speedy mobbing on routes that gate Sacred symbols; doubles as an easy bossing mule.'
+        : c.id === 'wild-hunter'
+          ? 'Jaguar mount makes traversal easier; respectable bossing on a mule budget.'
+          : c.id === 'pathfinder'
+            ? 'Relic-charge rotation is forgiving; great mule pick for anyone with cube/scroll budget.'
+            : c.id === 'cadena'
+              ? 'Strong sustained DPM in funded Hexa setups; Bind Disposal sustain is mule-friendly.'
+              : 'Hurricane bossing translates 1:1 to a mule. Simple, effective.',
+);
+
+const newcomerPicks: Pick[] = pickByIds(
+  ['ren'],
+  () => 'Brand-new in GMS Assemble (Apr 2026). Hyper Burning a Ren is the fastest way to experience the new Anima Warrior class with full Hexa investment.',
+);
+
+interface Section {
+  title: string;
+  subtitle: string;
+  chip: string;
+  picks: Pick[];
+}
+
+const sections: Section[] = [
+  {
+    title: 'Best for new players',
+    subtitle: 'High-tier classes with forgiving rotations. If this is your first or second character, pick from here.',
+    chip: 'beginner',
+    picks: beginnerPicks,
+  },
+  {
+    title: 'Best for upgrading your bossing main',
+    subtitle: 'Top-tier endgame DPM. Worth Hyper Burning if your current main has fallen out of meta.',
+    chip: 'bossing',
+    picks: bossingMainPicks,
+  },
+  {
+    title: 'Best for new mules',
+    subtitle: 'Low fragment investment, high payoff per week. These classes farm well at modest stat floors.',
+    chip: 'mule',
+    picks: mulePicks,
+  },
+  {
+    title: 'Newest in v' + GMS_PATCH,
+    subtitle: 'Hyper Burning is the fastest path to fully experience a freshly-launched class.',
+    chip: 'newest',
+    picks: newcomerPicks,
+  },
+];
+
+const tierColor: Record<string, string> = {
+  S: 'bg-[color:var(--accent-strong)] text-[color:var(--color-ink-900)]',
+  A: 'bg-[color:color-mix(in_oklab,var(--accent)_45%,transparent)] text-[color:var(--color-ink-900)]',
+  B: 'bg-[color:color-mix(in_oklab,var(--warn)_45%,transparent)] text-[color:var(--color-ink-900)]',
+  C: 'bg-[color:color-mix(in_oklab,var(--fg-dim)_50%,transparent)] text-[color:var(--color-ink-900)]',
+};
+---
+
+<BaseLayout
+  title="Hyper Burning class picker"
+  description={`Best classes to Hyper Burn in MapleStory GMS v${GMS_PATCH} ${GMS_PATCH_NAME}. Recommendations split by goal — first main, bossing upgrade, new mules, newest class. Every pick is linked to its full Hexa upgrade guide.`}
+>
+  <section class="border-b border-[color:var(--border)]">
+    <div class="container-narrow py-12 md:py-16">
+      <div class="flex flex-wrap items-center gap-2 mb-4">
+        <span class="chip chip-amber">Seasonal</span>
+        <span class="chip">v{GMS_PATCH} {GMS_PATCH_NAME}</span>
+        <span class="chip chip-muted">snapshot {SNAPSHOT_DATE}</span>
+      </div>
+      <h1 class="font-serif text-3xl md:text-4xl tracking-tight">Hyper Burning class picker</h1>
+      <p class="mt-3 text-[color:var(--fg-muted)] max-w-3xl leading-relaxed">
+        The annual Hyper Burning event takes a fresh character from Lv 10 to Lv 260 with massive bonus
+        EXP. Burn the right class and you save 200+ hours of grinding to endgame. Burn the wrong one and
+        you spend the rest of the year regretting it. Picks below are split by goal.
+      </p>
+
+      <div class="mt-6 grid gap-3 sm:grid-cols-3">
+        <div class="card p-4">
+          <div class="text-xs uppercase tracking-widest text-[color:var(--fg-dim)]">Burn target</div>
+          <div class="stat-num text-2xl text-[color:var(--accent)] mt-1">Lv 260</div>
+          <div class="text-xs text-[color:var(--fg-muted)] mt-1">Unlocks 6th Job + HEXA Matrix</div>
+        </div>
+        <div class="card p-4">
+          <div class="text-xs uppercase tracking-widest text-[color:var(--fg-dim)]">Time saved</div>
+          <div class="stat-num text-2xl text-[color:var(--accent)] mt-1">~200h</div>
+          <div class="text-xs text-[color:var(--fg-muted)] mt-1">vs. natural grinding to 260</div>
+        </div>
+        <div class="card p-4">
+          <div class="text-xs uppercase tracking-widest text-[color:var(--fg-dim)]">Per-account limit</div>
+          <div class="stat-num text-2xl text-[color:var(--accent)] mt-1">1 char</div>
+          <div class="text-xs text-[color:var(--fg-muted)] mt-1">Pick carefully — annual event only</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {
+    sections.map((section, idx) => (
+      <section class="container-narrow py-10">
+        <div class="mb-5">
+          <h2 class="font-serif text-2xl md:text-3xl text-[color:var(--fg)]">{section.title}</h2>
+          <p class="text-sm text-[color:var(--fg-muted)] mt-1 max-w-2xl">{section.subtitle}</p>
+        </div>
+
+        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {section.picks.map(({ cls, reasoning }) => {
+            const accent = branchColor(cls.branch);
+            const icon = classWeaponIconUrl(cls.id);
+            return (
+              <a
+                href={`/class/${cls.id}/`}
+                class="card p-5 hover:border-[color:var(--accent)] transition-colors flex flex-col"
+              >
+                <div class="flex items-start gap-3">
+                  <div
+                    class="sprite shrink-0 grid place-items-center w-14 h-14 relative"
+                    style={`background: color-mix(in oklab, ${accent} 22%, var(--color-ink-700));`}
+                  >
+                    {icon && (
+                      <img
+                        src={icon}
+                        alt=""
+                        loading="lazy"
+                        class="w-12 h-12 object-contain"
+                        style="image-rendering: pixelated;"
+                      />
+                    )}
+                  </div>
+                  <div class="flex-1 min-w-0">
+                    <div
+                      class="text-[10px] uppercase tracking-widest mb-0.5"
+                      style={`color: ${accent};`}
+                    >
+                      {cls.branch}
+                    </div>
+                    <div class="font-serif text-lg text-[color:var(--fg)] truncate">{cls.name}</div>
+                    <div class="flex flex-wrap gap-1 mt-1">
+                      <span class={`text-[10px] font-bold px-1.5 py-0.5 rounded ${tierColor[cls.bossTier]}`}>
+                        Boss {cls.bossTier}
+                      </span>
+                      <span class={`text-[10px] font-bold px-1.5 py-0.5 rounded ${tierColor[cls.mobTier]}`}>
+                        Mob {cls.mobTier}
+                      </span>
+                      <span class="text-[10px] text-[color:var(--fg-dim)]">· {cls.difficulty}</span>
+                    </div>
+                  </div>
+                </div>
+                <p class="mt-3 text-sm text-[color:var(--fg-muted)] leading-relaxed flex-1">
+                  {reasoning}
+                </p>
+                <span class="mt-3 text-xs text-[color:var(--accent)] hover:text-[color:var(--accent-soft)]">
+                  Full Hexa guide →
+                </span>
+              </a>
+            );
+          })}
+        </div>
+
+        {idx === 1 && <AdSlot minHeight={120} />}
+      </section>
+    ))
+  }
+
+  <section class="container-narrow pb-16">
+    <div class="card p-6 md:p-8 grid gap-6 md:grid-cols-2">
+      <div>
+        <h2 class="font-serif text-xl mb-2">Burning checklist</h2>
+        <ul class="space-y-2 text-sm text-[color:var(--fg-muted)] leading-relaxed">
+          <li>· <strong class="text-[color:var(--fg)]">Pre-Burn</strong> — clear story bottlenecks (Black Heaven, Heroes of Maple) on a non-burn alt; you'll need them for full content access.</li>
+          <li>· <strong class="text-[color:var(--fg)]">Days 1–7</strong> — push to Lv 200 fast. Symbol unlocks gate Arcane River.</li>
+          <li>· <strong class="text-[color:var(--fg)]">Days 8–14</strong> — Arcane symbols become the bottleneck. Run dailies on every burn-eligible region.</li>
+          <li>· <strong class="text-[color:var(--fg)]">Post-260</strong> — 6th Job unlock; Origin skill cinematic. Now plan your Hexa upgrade order.</li>
+        </ul>
+        <a
+          href="/symbol-calc/"
+          class="mt-3 inline-block text-sm text-[color:var(--accent)] hover:text-[color:var(--accent-soft)]"
+        >
+          Plan your symbol catch-up →
+        </a>
+      </div>
+      <div>
+        <h2 class="font-serif text-xl mb-2">What Hyper Burning skips</h2>
+        <p class="text-sm text-[color:var(--fg-muted)] leading-relaxed">
+          The Burning event accelerates EXP only. Sacred symbols, Hexa Matrix, gear progression, and
+          potential lines all start from zero post-260. The Burn gets you to the starting line of the
+          long endgame project — the rest is on you.
+        </p>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

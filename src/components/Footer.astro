@@ -1,0 +1,47 @@
+---
+import { SITE_NAME, GMS_PATCH, GMS_PATCH_NAME, KMS_PATCH, KMS_PATCH_NAME, SNAPSHOT_DATE } from '@/consts';
+const year = new Date().getFullYear();
+---
+
+<footer class="mt-24 border-t border-[color:var(--border)]">
+  <div class="container-narrow py-10 grid gap-6 md:grid-cols-3 text-sm text-[color:var(--fg-muted)]">
+    <div>
+      <div class="text-[color:var(--fg)] font-serif text-base">{SITE_NAME}</div>
+      <p class="mt-2 leading-relaxed">
+        Independent fan tool for <em>MapleStory</em>. Not affiliated with Nexon. Trademarks belong to their respective owners.
+      </p>
+    </div>
+
+    <div>
+      <div class="text-[color:var(--fg)] font-medium mb-2">Tools</div>
+      <ul class="space-y-1.5">
+        <li><a href="/roadmap/">KMS→GMS Roadmap</a></li>
+        <li><a href="/hexa/">Hexa Matrix Planner</a></li>
+        <li><a href="/bossing/">Boss Progression</a></li>
+        <li><a href="/weekly/">Weekly Bossing</a></li>
+        <li><a href="/symbol-calc/">Symbol Calculator</a></li>
+        <li><a href="/liberation/">Liberation Timeline</a></li>
+        <li><a href="/pick/">Class Picker</a></li>
+        <li><a href="/hyper-burning/">Hyper Burning Picker</a></li>
+      </ul>
+    </div>
+
+    <div>
+      <div class="text-[color:var(--fg)] font-medium mb-2">Snapshot</div>
+      <ul class="space-y-1.5">
+        <li>GMS: <span class="text-[color:var(--fg)]">v{GMS_PATCH} {GMS_PATCH_NAME}</span></li>
+        <li>KMS: <span class="text-[color:var(--fg)]">{KMS_PATCH} {KMS_PATCH_NAME}</span></li>
+        <li>Updated: <time datetime={SNAPSHOT_DATE}>{SNAPSHOT_DATE}</time></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="border-t border-[color:var(--border)] py-4">
+    <div class="container-narrow flex flex-wrap gap-3 items-center justify-between text-xs text-[color:var(--fg-dim)]">
+      <span>© {year} {SITE_NAME}</span>
+      <span>
+        <a href="/about/">About</a> · <a href="/roadmap/">Methodology</a>
+      </span>
+    </div>
+  </div>
+</footer>

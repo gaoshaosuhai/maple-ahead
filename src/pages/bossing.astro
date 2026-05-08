@@ -1,0 +1,323 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import AdSlot from '@/components/AdSlot.astro';
+import {
+  BOSSES,
+  BOSS_TIER_META,
+  BOSS_TIER_ORDER,
+  bossIconUrl,
+  bossRenderUrl,
+  bossesByTier,
+  topMesoBossingTotal,
+  type Difficulty,
+} from '@/data/bosses';
+import { GMS_PATCH, GMS_PATCH_NAME, SNAPSHOT_DATE } from '@/consts';
+
+const grouped = bossesByTier();
+const topCeiling = topMesoBossingTotal();
+
+// Difficulty pill colors — mirrors the in-game red/orange escalation.
+const DIFFICULTY_CLASS: Record<Difficulty, string> = {
+  Easy: 'chip',
+  Normal: 'chip chip-amber',
+  Hard: 'chip chip-cherry',
+  Chaos: 'chip chip-cherry',
+  Hell: 'chip chip-cherry',
+  Extreme: 'chip chip-cherry',
+};
+
+function fmtMesos(n: number): string {
+  if (n >= 1_000_000_000) return `${(n / 1_000_000_000).toFixed(1)}B`;
+  if (n >= 1_000_000) return `${Math.round(n / 1_000_000)}M`;
+  if (n >= 1_000) return `${Math.round(n / 1_000)}K`;
+  return `${n}`;
+}
+---
+
+<BaseLayout
+  title="Boss Progression — Reboot bossing checklist"
+  description={`MapleStory Reboot boss progression order, weekly meso payouts, and stat requirements per tier. Plan your bossing mules around the highest meso-per-minute targets in v${GMS_PATCH} ${GMS_PATCH_NAME}.`}
+>
+  <section class="border-b border-[color:var(--border)]">
+    <div class="container-narrow py-12 md:py-16">
+      <div class="flex flex-wrap items-center gap-2 mb-4">
+        <span class="chip chip-amber">v{GMS_PATCH} {GMS_PATCH_NAME}</span>
+        <span class="chip">snapshot {SNAPSHOT_DATE}</span>
+        <span class="chip chip-muted">Reboot meso schedule</span>
+      </div>
+      <h1 class="font-serif text-3xl md:text-4xl tracking-tight">Boss Progression</h1>
+      <p class="mt-3 text-[color:var(--fg-muted)] max-w-3xl leading-relaxed">
+        Bosses ordered by the canonical Reboot mule progression — Beginner → Mid → Endgame → Pitched →
+        Liberation. Each row shows level requirement, stat-floor hint, weekly meso payout, and what drops
+        actually matter. Pitched-tier bosses (Hard Lucid onward) are where every funded mule lives.
+      </p>
+
+      <dl class="mt-8 grid grid-cols-2 sm:grid-cols-4 gap-y-5 gap-x-6 max-w-3xl">
+        <div>
+          <dt class="text-[10px] uppercase tracking-[0.18em] text-[color:var(--fg-dim)]">Bosses tracked</dt>
+          <dd class="stat-num text-3xl text-[color:var(--accent)] mt-1">{BOSSES.length}</dd>
+        </div>
+        <div>
+          <dt class="text-[10px] uppercase tracking-[0.18em] text-[color:var(--fg-dim)]">Tier groups</dt>
+          <dd class="stat-num text-3xl text-[color:var(--accent)] mt-1">{BOSS_TIER_ORDER.length}</dd>
+        </div>
+        <div>
+          <dt class="text-[10px] uppercase tracking-[0.18em] text-[color:var(--fg-dim)]">Top meso ceiling</dt>
+          <dd class="stat-num text-3xl text-[color:var(--accent)] mt-1">~{fmtMesos(topCeiling)}</dd>
+        </div>
+        <div>
+          <dt class="text-[10px] uppercase tracking-[0.18em] text-[color:var(--fg-dim)]">Reset cadence</dt>
+          <dd class="stat-num text-3xl text-[color:var(--accent)] mt-1">Wed</dd>
+        </div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="container-narrow py-10 space-y-10">
+    {
+      BOSS_TIER_ORDER.map((tier) => {
+        const list = grouped[tier];
+        if (!list || list.length === 0) return null;
+        const meta = BOSS_TIER_META[tier];
+        const tierTotal = list.reduce((s, b) => s + b.mesoPerWeek, 0);
+        return (
+          <article class="card p-5 md:p-7">
+            <header class="flex flex-wrap items-baseline justify-between gap-3 mb-1">
+              <h2 class="font-serif text-2xl text-[color:var(--fg)]">{meta.label}</h2>
+              <span class="text-xs text-[color:var(--fg-dim)]">
+                {list.length} bosses · ~{fmtMesos(tierTotal)} mesos/week if all cleared
+              </span>
+            </header>
+            <p class="text-sm text-[color:var(--fg-muted)] mb-5">{meta.sub}</p>
+
+            <div class="overflow-x-auto -mx-5 md:-mx-7 px-5 md:px-7">
+              <table class="w-full text-sm">
+                <thead>
+                  <tr class="text-left text-[10px] uppercase tracking-widest text-[color:var(--fg-dim)] border-b border-[color:var(--border)]">
+                    <th class="font-medium pb-2 pr-3">Boss</th>
+                    <th class="font-medium pb-2 pr-3 hidden sm:table-cell">Lv / stat</th>
+                    <th class="font-medium pb-2 pr-3">Mesos / week</th>
+                    <th class="font-medium pb-2 pr-3 hidden md:table-cell">Drops</th>
+                    <th class="font-medium pb-2 hidden lg:table-cell">Notes</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {
+                    list.map((b) => {
+                      const render = bossRenderUrl(b.mobIconId);
+                      const icon = bossIconUrl(b.mobIconId);
+                      return (
+                        <tr class="border-b border-[color:var(--border)] last:border-b-0 align-top">
+                          <td class="py-3 pr-3">
+                            <div class="flex items-start gap-3">
+                              <span class="sprite shrink-0 grid place-items-center w-20 h-24 relative overflow-hidden">
+                                {render ? (
+                                  <img
+                                    src={render}
+                                    alt={b.name}
+                                    loading="lazy"
+                                    class="max-w-[72px] max-h-[88px] object-contain"
+                                    style="image-rendering: pixelated; image-rendering: crisp-edges;"
+                                    onerror={`this.onerror=null; this.src='${icon ?? ''}'; this.classList.add('w-9','h-9');`}
+                                  />
+                                ) : icon ? (
+                                  <img
+                                    src={icon}
+                                    alt={b.name}
+                                    loading="lazy"
+                                    class="w-12 h-12 object-contain"
+                                    style="image-rendering: pixelated; image-rendering: crisp-edges;"
+                                  />
+                                ) : (
+                                  <svg viewBox="0 0 24 24" class="w-7 h-7 opacity-40" aria-hidden="true">
+                                    <path d="M12 3 L21 8 L21 16 L12 21 L3 16 L3 8 Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/>
+                                  </svg>
+                                )}
+                              </span>
+                              <div class="min-w-0">
+                                <div class="flex flex-wrap items-baseline gap-2">
+                                  <a
+                                    href={`/boss/${b.id}/`}
+                                    class="font-medium text-[color:var(--fg)] hover:text-[color:var(--accent)]"
+                                  >
+                                    {b.name}
+                                  </a>
+                                  <span class={DIFFICULTY_CLASS[b.difficulty]}>{b.difficulty}</span>
+                                </div>
+                                <div class="text-[10px] uppercase tracking-widest text-[color:var(--fg-dim)] mt-0.5 sm:hidden">
+                                  Lv {b.levelReq} · {b.statHint}
+                                </div>
+                                {b.notes && (
+                                  <p class="text-xs text-[color:var(--fg-muted)] mt-0.5 leading-relaxed lg:hidden">
+                                    {b.notes}
+                                  </p>
+                                )}
+                              </div>
+                            </div>
+                          </td>
+                          <td class="py-3 pr-3 hidden sm:table-cell whitespace-nowrap text-[color:var(--fg-muted)]">
+                            <div class="text-[color:var(--fg)] font-medium">Lv {b.levelReq}</div>
+                            <div class="text-xs">{b.statHint}</div>
+                          </td>
+                          <td class="py-3 pr-3 whitespace-nowrap">
+                            <span class="stat-num text-base text-[color:var(--accent)]">
+                              {fmtMesos(b.mesoPerWeek)}
+                            </span>
+                            <span class="text-[10px] text-[color:var(--fg-dim)] uppercase tracking-widest ml-1">
+                              {b.cadence}
+                            </span>
+                          </td>
+                          <td class="py-3 pr-3 hidden md:table-cell text-xs text-[color:var(--fg-muted)]">
+                            {b.drops.join(', ')}
+                          </td>
+                          <td class="py-3 hidden lg:table-cell text-xs text-[color:var(--fg-muted)] max-w-xs">
+                            {b.notes ?? '—'}
+                          </td>
+                        </tr>
+                      );
+                    })
+                  }
+                </tbody>
+              </table>
+            </div>
+          </article>
+        );
+      })
+    }
+  </section>
+
+  <AdSlot minHeight={120} />
+
+  <section class="container-narrow py-12">
+    <div class="card p-6 md:p-8 grid gap-6 md:grid-cols-2">
+      <div>
+        <h2 class="font-serif text-xl mb-2">How to read this</h2>
+        <ul class="space-y-2 text-sm text-[color:var(--fg-muted)] leading-relaxed">
+          <li>· <strong class="text-[color:var(--fg)]">Mesos / week</strong> is the boss-crystal value, not gear-drop NX. Pitched-rate drops are bonus.</li>
+          <li>· <strong class="text-[color:var(--fg)]">Stat hint</strong> is the rough clean-stat range to clear; sub-cap stat works with strong cubes/lines.</li>
+          <li>· <strong class="text-[color:var(--fg)]">Cadence</strong> — "Daily" entries reset 00:00 UTC; "Weekly" reset Wed 00:00 UTC; "Monthly" applies to Black Mage tiers.</li>
+        </ul>
+      </div>
+      <div>
+        <h2 class="font-serif text-xl mb-2">Mule strategy in v{GMS_PATCH}</h2>
+        <p class="text-sm text-[color:var(--fg-muted)] leading-relaxed">
+          Funded mains skip Beginner-tier entirely. The CRA gate is the first meso-relevant entry. From
+          Hard Lotus onward the boss-crystal cap per character matters more than the boss list — once
+          you hit the cap, queue another mule. Pitched-tier bosses are where the lion's share of weekly
+          mesos lives.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Content depth: Symbol catch-up + Liberation/Genesis path. Both are
+       progression-adjacent context players ask about before/during their
+       Pitched grind. -->
+  <section class="container-narrow pb-16 grid gap-6 md:grid-cols-2">
+    <article class="card p-6 md:p-7">
+      <div class="text-xs uppercase tracking-widest text-[color:var(--accent)] mb-2">
+        Stat-floor track
+      </div>
+      <h2 class="font-serif text-2xl text-[color:var(--fg)]">Symbol catch-up</h2>
+      <p class="mt-2 text-sm text-[color:var(--fg-muted)] leading-relaxed">
+        Symbol levels are the single biggest stat lever post-200. Daily caps mean missed days never
+        recover — keep the catch-up rolling on every funded mule.
+      </p>
+
+      <div class="mt-5 grid gap-3">
+        <div class="flex items-baseline justify-between gap-3 p-3 rounded-md border border-[color:var(--border)]">
+          <div>
+            <div class="font-medium text-[color:var(--fg)]">Arcane Symbols (Lv 200–260)</div>
+            <div class="text-xs text-[color:var(--fg-muted)] mt-0.5">
+              6 regions · cap Lv 20 each · ~15 daily quests per region
+            </div>
+          </div>
+          <div class="text-right">
+            <div class="stat-num text-2xl text-[color:var(--accent)]">+6 144</div>
+            <div class="text-[10px] uppercase tracking-widest text-[color:var(--fg-dim)]">Stat at cap</div>
+          </div>
+        </div>
+        <div class="flex items-baseline justify-between gap-3 p-3 rounded-md border border-[color:var(--border)]">
+          <div>
+            <div class="font-medium text-[color:var(--fg)]">Sacred Symbols (Lv 260+)</div>
+            <div class="text-xs text-[color:var(--fg-muted)] mt-0.5">
+              7 regions · cap Lv 11 (Tier 1) · daily-only farm + weekly bossing top-up
+            </div>
+          </div>
+          <div class="text-right">
+            <div class="stat-num text-2xl text-[color:var(--accent)]">+10 800</div>
+            <div class="text-[10px] uppercase tracking-widest text-[color:var(--fg-dim)]">Stat at cap</div>
+          </div>
+        </div>
+        <div class="flex items-baseline justify-between gap-3 p-3 rounded-md border border-dashed border-[color:var(--border)]">
+          <div>
+            <div class="font-medium text-[color:var(--fg)]">
+              Tier 2 Sacred (Lv 270+)
+              <span class="chip chip-cherry ml-1">forecast</span>
+            </div>
+            <div class="text-xs text-[color:var(--fg-muted)] mt-0.5">
+              KMS Crown content; lands GMS late 2026 with Challenge World rollout.
+            </div>
+          </div>
+          <div class="text-right">
+            <div class="stat-num text-2xl text-[color:var(--fg-muted)]">+TBD</div>
+            <div class="text-[10px] uppercase tracking-widest text-[color:var(--fg-dim)]">Coming</div>
+          </div>
+        </div>
+      </div>
+    </article>
+
+    <article class="card p-6 md:p-7">
+      <div class="text-xs uppercase tracking-widest text-[color:var(--accent)] mb-2">
+        Endgame project
+      </div>
+      <h2 class="font-serif text-2xl text-[color:var(--fg)]">Liberation & Genesis weapon</h2>
+      <p class="mt-2 text-sm text-[color:var(--fg-muted)] leading-relaxed">
+        After the first Black Mage clear unlocks Liberation, the Genesis weapon is the long endgame
+        project. Each step gates the next; total runtime is months, not weeks.
+      </p>
+
+      <ol class="mt-5 relative border-l border-[color:var(--border)] pl-5 space-y-4 text-sm">
+        <li>
+          <span class="absolute -left-[5px] mt-1.5 w-2.5 h-2.5 rounded-full bg-[color:var(--accent-strong)]"></span>
+          <div class="font-medium text-[color:var(--fg)]">1. Easy Black Mage clear</div>
+          <p class="text-xs text-[color:var(--fg-muted)] mt-0.5 leading-relaxed">
+            Unlocks Liberation questline; ~200k stat. After clear you can start Genesis-path quests.
+          </p>
+        </li>
+        <li>
+          <span class="absolute -left-[5px] mt-1.5 w-2.5 h-2.5 rounded-full bg-[color:var(--accent-strong)]"></span>
+          <div class="font-medium text-[color:var(--fg)]">2. Liberation quests + Black Heart</div>
+          <p class="text-xs text-[color:var(--fg-muted)] mt-0.5 leading-relaxed">
+            Black Heart drops monthly from Hard Lomien; the questline gates traceless on the weapon.
+          </p>
+        </li>
+        <li>
+          <span class="absolute -left-[5px] mt-1.5 w-2.5 h-2.5 rounded-full bg-[color:var(--accent-strong)]"></span>
+          <div class="font-medium text-[color:var(--fg)]">3. Genesis weapon liberated</div>
+          <p class="text-xs text-[color:var(--fg-muted)] mt-0.5 leading-relaxed">
+            Genesis-tier weapon replaces Arcane Umbra. Massive damage upgrade; opens the Lib weapon
+            potential pool.
+          </p>
+        </li>
+        <li>
+          <span class="absolute -left-[5px] mt-1.5 w-2.5 h-2.5 rounded-full bg-[color:var(--warn)]"></span>
+          <div class="font-medium text-[color:var(--fg)]">
+            4. Hard Lomien farming
+            <span class="chip chip-cherry ml-1">long</span>
+          </div>
+          <p class="text-xs text-[color:var(--fg-muted)] mt-0.5 leading-relaxed">
+            Monthly Black Heart for next account-shared liberation; the multi-month sustaining grind.
+          </p>
+        </li>
+      </ol>
+
+      <a
+        href="/roadmap/"
+        class="mt-5 inline-flex items-center text-sm text-[color:var(--accent)] hover:text-[color:var(--accent-soft)]"
+      >
+        Roadmap forecast for KMS-only Genesis follow-up →
+      </a>
+    </article>
+  </section>
+</BaseLayout>

@@ -1,0 +1,112 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import AdSlot from '@/components/AdSlot.astro';
+import SymbolCalculator from '@/components/islands/SymbolCalculator.tsx';
+import { GMS_PATCH, GMS_PATCH_NAME, SNAPSHOT_DATE } from '@/consts';
+import { ARCANE_RIVER_REGIONS, GRANDIS_REGIONS } from '@/data/regions';
+---
+
+<BaseLayout
+  title="Symbol Catch-up Calculator"
+  description={`Calculate how long until your Arcane and Sacred symbols hit cap in MapleStory GMS v${GMS_PATCH} ${GMS_PATCH_NAME}. Enter your current per-region levels, get remaining symbols, days to cap, and total stat gain.`}
+>
+  <section class="border-b border-[color:var(--border)]">
+    <div class="container-narrow py-12 md:py-16">
+      <div class="flex flex-wrap items-center gap-2 mb-4">
+        <span class="chip chip-amber">v{GMS_PATCH} {GMS_PATCH_NAME}</span>
+        <span class="chip">snapshot {SNAPSHOT_DATE}</span>
+        <span class="chip chip-muted">localStorage saved</span>
+      </div>
+      <h1 class="font-serif text-3xl md:text-4xl tracking-tight">Symbol Catch-up Calculator</h1>
+      <p class="mt-3 text-[color:var(--fg-muted)] max-w-3xl leading-relaxed">
+        The single biggest stat lever post-Lv 200 is your symbol level. This calculator takes your current
+        per-region levels and tells you exactly how many days of dailies + bossing you have left to cap —
+        and how much stat that's worth. Inputs save in your browser; works for any number of mules.
+      </p>
+    </div>
+  </section>
+
+  <section class="container-narrow py-10">
+    <SymbolCalculator client:load />
+  </section>
+
+  <AdSlot minHeight={120} />
+
+  <section class="container-narrow pb-12">
+    <div class="card p-6 md:p-8 grid gap-6 md:grid-cols-2">
+      <div>
+        <h2 class="font-serif text-xl mb-2">How the math works</h2>
+        <ul class="space-y-2 text-sm text-[color:var(--fg-muted)] leading-relaxed">
+          <li>· <strong class="text-[color:var(--fg)]">Daily rate</strong> defaults to 20 Arcane / 8 Sacred per day — the conservative rate from finishing one region's dailies + the symbol-selectors that drop weekly.</li>
+          <li>· <strong class="text-[color:var(--fg)]">Stat per level</strong> — Arcane symbols: 10 main stat per level. Sacred symbols: 100 main stat per level.</li>
+          <li>· <strong class="text-[color:var(--fg)]">XP curve</strong> — both symbols use a quadratic-ish ramp. Cap costs roughly 3,099 Arcane (per region) and 1,118 Sacred (per region).</li>
+          <li>· <strong class="text-[color:var(--fg)]">Edge cases</strong> — symbol selector items from weekly bosses (Lucid, Will, Verus Hilla) speed things up; the calculator's "days" is a conservative ceiling.</li>
+        </ul>
+      </div>
+      <div>
+        <h2 class="font-serif text-xl mb-2">When to spend selectors</h2>
+        <p class="text-sm text-[color:var(--fg-muted)] leading-relaxed">
+          Hold Sacred symbol selectors until your lowest Sacred region is closer to Lv 7+. The XP-per-symbol
+          ratio gets worse as levels climb, so the value of each selector is highest on a low-level region.
+          For Arcane, dump selectors freely — caps are reachable in normal play.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Region cross-links — 13 SEO landing pages, one per Arcane/Sacred region. -->
+  <section class="container-narrow pb-16 grid gap-6 md:grid-cols-2">
+    <div>
+      <h2 class="font-serif text-xl mb-3">Arcane River regions</h2>
+      <p class="text-sm text-[color:var(--fg-muted)] mb-4">
+        Each region has its own daily questline, recommended farm maps, and storyline arc.
+      </p>
+      <ul class="space-y-2">
+        {
+          ARCANE_RIVER_REGIONS.map((r) => (
+            <li>
+              <a
+                href={`/region/${r.id}/`}
+                class="card p-3 flex items-baseline justify-between gap-3 hover:border-[color:var(--accent)] transition-colors"
+              >
+                <div>
+                  <div class="font-medium text-[color:var(--fg)]">{r.name}</div>
+                  <div class="text-xs text-[color:var(--fg-dim)] mt-0.5">
+                    Lv {r.unlockLevel} · {r.dailyQuestCount} dailies · ~{r.dailyTimeMinutes}m
+                  </div>
+                </div>
+                <span class="chip chip-amber">{r.symbolsPerDay} sym/day</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+    <div>
+      <h2 class="font-serif text-xl mb-3">Grandis (Sacred) regions</h2>
+      <p class="text-sm text-[color:var(--fg-muted)] mb-4">
+        Sacred regions stack on top of Arcane. Lv 260+ content; cap at Sacred Lv 11 per region.
+      </p>
+      <ul class="space-y-2">
+        {
+          GRANDIS_REGIONS.map((r) => (
+            <li>
+              <a
+                href={`/region/${r.id}/`}
+                class="card p-3 flex items-baseline justify-between gap-3 hover:border-[color:var(--accent)] transition-colors"
+              >
+                <div>
+                  <div class="font-medium text-[color:var(--fg)]">{r.name}</div>
+                  <div class="text-xs text-[color:var(--fg-dim)] mt-0.5">
+                    Lv {r.unlockLevel} · {r.dailyQuestCount} dailies · ~{r.dailyTimeMinutes}m
+                  </div>
+                </div>
+                <span class="chip chip-cherry">{r.symbolsPerDay} sym/day</span>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+</BaseLayout>

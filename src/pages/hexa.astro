@@ -1,0 +1,62 @@
+---
+import BaseLayout from '@/layouts/BaseLayout.astro';
+import AdSlot from '@/components/AdSlot.astro';
+import HexaPlanner from '@/components/islands/HexaPlanner.tsx';
+import { GMS_PATCH, GMS_PATCH_NAME, SNAPSHOT_DATE } from '@/consts';
+---
+
+<BaseLayout
+  title="Hexa Matrix Planner — class skill order & cost"
+  description={`Pick a MapleStory class, see the recommended Origin → Mastery → Common → Ascent upgrade order with Sol Erda Fragment cost, tuned to GMS v${GMS_PATCH} ${GMS_PATCH_NAME}.`}
+>
+  <section class="border-b border-[color:var(--border)]">
+    <div class="container-narrow py-12 md:py-16">
+      <div class="flex flex-wrap items-center gap-2 mb-4">
+        <span class="chip">v{GMS_PATCH} {GMS_PATCH_NAME}</span>
+        <span class="chip chip-muted">snapshot {SNAPSHOT_DATE}</span>
+      </div>
+      <h1 class="font-serif text-3xl md:text-4xl tracking-tight">Hexa Matrix Planner</h1>
+      <p class="mt-3 text-[color:var(--fg-muted)] max-w-3xl leading-relaxed">
+        Every class has 1 Origin, 4 Mastery slots, plus shared Common and Ascent skills. The order in
+        which you pour Sol Erda Fragments matters far more than how many you have. Pick a class — the
+        planner shows the recommended upgrade order, what each slot does, and how many fragments to bank
+        for the always-pick nodes.
+      </p>
+    </div>
+  </section>
+
+  <section class="container-narrow py-10">
+    <HexaPlanner client:load />
+  </section>
+
+  <AdSlot minHeight={120} />
+
+  <section class="container-narrow py-12">
+    <div class="card p-6 md:p-8 grid gap-6 md:grid-cols-2">
+      <div>
+        <h2 class="font-serif text-xl mb-2">How to read priority</h2>
+        <ul class="space-y-2 text-sm text-[color:var(--fg-muted)]">
+          <li>
+            <span class="chip chip-amber">Always pick</span> Slot first if you have it. Top-of-class
+            synergy.
+          </li>
+          <li>
+            <span class="chip chip-cherry">Situational</span> Strong in the right phase or with the right
+            stat floor.
+          </li>
+          <li>
+            <span class="chip chip-muted">Niche</span> Has a use, but rarely your highest-value upgrade.
+          </li>
+        </ul>
+      </div>
+      <div>
+        <h2 class="font-serif text-xl mb-2">Notes on tiers</h2>
+        <p class="text-sm text-[color:var(--fg-muted)] leading-relaxed">
+          Boss/Mob tiers reflect GMS v{GMS_PATCH} state on the snapshot date. Tiers are a coarse guide —
+          execution and gear floor matter more than the letter once you're past Pitched gear gates. Class
+          balance changes with every major patch; we re-rate after each Class Reform.
+        </p>
+      </div>
+    </div>
+  </section>
+</BaseLayout>
